@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { createHash } from 'node:crypto';
 import { bytes, findPool, marketCap, parseUsd, readPool, Refusal, showUsd } from './market.mjs';
 import { isAddress } from './solana.mjs';
 
@@ -10,7 +11,8 @@ const FEEDS = 2; // the free endpoint drops connections often, so one covers for
 const OUTAGE_MS = 60_000;
 const HELP = 'Send me a coin address, then a market cap such as 5m or 500k.\n\nstatus: what I am watching\ntest: ring your phone in 20 seconds (test 10 waits 10 minutes)\nstop: turn the alarm off';
 
-const endpoints = (env) => env.RPC_URLS.split(',').map((url) => url.trim());
+// Pasting is hidden during setup, so the same URL can arrive twice in a row with nothing between.
+const endpoints = (env) => [...new Set(env.RPC_URLS.match(/https?:\/\/.+?(?=https?:\/\/|[\s,]|$)/g))];
 // Runs in Europe, close to Telegram's servers. Only the first call ever made decides this.
 const watcher = (env) => env.WATCHER.get(env.WATCHER.idFromName('main'), { locationHint: 'weur' });
 const KNOWN_COIN = '9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump';
@@ -75,6 +77,7 @@ async function solana(env, method, params = []) {
 }
 
 async function checkFeed(env) {
+  const using = createHash('sha256').update(env.RPC_URLS ?? '').digest('hex').slice(0, 12); // lets setup see that its newest value is live
   try {
     await findPool(KNOWN_COIN, (method, params) => solana(env, method, params));
     const socket = new WebSocket(endpoints(env)[0].replace(/^http/, 'ws'));
@@ -84,9 +87,9 @@ async function checkFeed(env) {
       setTimeout(() => fail(new Error('the live connection timed out')), 8000);
     });
     socket.close();
-    return { feed: 'ok' };
+    return { feed: 'ok', using };
   } catch (error) {
-    return { feed: 'refused', reason: error.message };
+    return { feed: 'refused', reason: error.message, using };
   }
 }
 

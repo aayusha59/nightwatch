@@ -98,7 +98,7 @@ if (!name) {
   console.log(bad ? `\n${bad} scenarios failed` : '\nall scenarios passed');
   process.exit(bad ? 1 : 0);
 }
-const tracker = results(name), chain = await market({ curve: name === 'graduation' }), bot = await runBot(chain.url);
+const tracker = results(name), chain = await market({ curve: name === 'graduation' }), bot = await runBot(name === 'rules' ? chain.url + chain.url : chain.url); // rules also covers a URL pasted twice
 let bad = 0; const counted = (ok, ...rest) => { if (!ok) bad++; tracker.check(ok, ...rest); };
 try { await bot.start(); await scenarios[name]({ check: counted, chain, bot }); } catch (error) { counted(false, 'finished', error.stack); }
 if (bad) console.log(`${name} log:\n${bot.log().split('\n').filter((l) => /error|fail/i.test(l)).slice(-8).join('\n')}`);

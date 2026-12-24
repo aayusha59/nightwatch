@@ -1,6 +1,6 @@
 // One-time setup: puts the alarm on your Cloudflare account and connects your Telegram bot. Safe to run again.
 import { spawnSync } from 'node:child_process';
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -105,10 +105,11 @@ for (let i = 0; ; i++) {
   await sleep(ip.ip_address && i === 0 ? 1000 : 10_000);
 }
 
-async function feed() {
+async function feed(rpc) {
+  const wanted = createHash('sha256').update(rpc).digest('hex').slice(0, 12);
   for (let i = 0; i < 60; i++) {
     const answer = await fetch(`${url}/hello/${secrets.RANG_SECRET}`, { signal: AbortSignal.timeout(20_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (answer) return answer;
+    if (answer?.using === wanted) return answer;
     if (i === 0) console.log('Waiting for the new web address to start working...');
     await sleep(5000);
   }
@@ -116,11 +117,12 @@ async function feed() {
 }
 console.log('\nThe live prices come from Helius. Make a free account at https://helius.dev and copy your mainnet RPC URL.\nIt starts with https://mainnet.helius-rpc.com/');
 for (let working = false; !working;) {
-  const rpc = await askHidden('Paste that URL and press Enter (it stays hidden): ');
-  if (!/^https:\/\/\S+$/.test(rpc)) { console.log('That is not a web address. Copy the whole URL.'); continue; }
+  const pasted = await askHidden('Paste that URL and press Enter (it stays hidden): ');
+  const rpc = pasted.match(/^https:\/\/\S+?(?=https:\/\/|$)/)?.[0]; // keeps one copy if it was pasted twice
+  if (!rpc) { console.log('That is not a web address. Copy the whole URL.'); continue; }
   storeSecrets({ RPC_URLS: rpc });
   await sleep(3000);
-  const answer = await feed();
+  const answer = await feed(rpc);
   working = answer.feed === 'ok';
   if (!working) console.log(`It did not work (${answer.reason}). Check the URL and try again.`);
 }
