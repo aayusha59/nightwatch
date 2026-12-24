@@ -56,6 +56,8 @@ After an iPhone restarts, unlock it once before you go to sleep.
 | --- | --- |
 | a coin address | Finds the coin and shows its market cap now |
 | `5m`, `500k` or `$5,000,000` | Turns the alarm on for that market cap, above or below the current one |
+| `5m 8h` | The same, but turns itself off after 8 hours |
+| `8h` | Makes the alarm that is on turn off 8 hours from now |
 | `status` | Shows what it is watching and the latest market cap |
 | `test` | Rings your phone after 20 seconds, then goes back to watching |
 | `test 10` | The same after 10 minutes, to copy a phone that has been idle |

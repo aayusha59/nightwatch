@@ -9,13 +9,19 @@ const TEST_DELAY_MS = 20_000; // time to lock the phone: an open chat shows no n
 const MAX_TRIES = 60; // 30 minutes of retries if the phone never confirms
 const FEEDS = 2; // the free endpoint drops connections often, so one covers for the other
 const OUTAGE_MS = 60_000;
-const HELP = 'Send me a coin address, then a market cap such as 5m or 500k.\n\nstatus: what I am watching\ntest: ring your phone in 20 seconds (test 10 waits 10 minutes)\nstop: turn the alarm off';
+const HOUR_MS = 3_600_000;
+const HELP = 'Send me a coin address, then a market cap such as 5m or 500k.\nAdd hours to make it expire, such as 5m 8h.\n\nstatus: what I am watching\ntest: ring your phone in 20 seconds (test 10 waits 10 minutes)\nstop: turn the alarm off';
 
 // Pasting is hidden during setup, so the same URL can arrive twice in a row with nothing between.
 const endpoints = (env) => [...new Set(env.RPC_URLS.match(/https?:\/\/.+?(?=https?:\/\/|[\s,]|$)/g))];
 // Runs in Europe, close to Telegram's servers. Only the first call ever made decides this.
 const watcher = (env) => env.WATCHER.get(env.WATCHER.idFromName('main'), { locationHint: 'weur' });
 const KNOWN_COIN = '9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump';
+
+function showTime(ms) {
+  const minutes = Math.max(1, Math.round(ms / 60_000)), h = Math.floor(minutes / 60), m = minutes % 60;
+  return [h && `${h}h`, m && `${m}m`].filter(Boolean).join(' ');
+}
 
 export default {
   async fetch(request, env) {
@@ -95,7 +101,7 @@ async function checkFeed(env) {
 
 // state is one of:
 //   { phase: 'idle', coin? }
-//   { phase: 'watching', coin, target: { usd, above } }
+//   { phase: 'watching', coin, target: { usd, above }, expires? }   expires = when to give up, in ms
 //   { phase: 'ringing', reason, tries, sentAt, next }   next = the state to enter once the phone confirms
 export class Watcher extends DurableObject {
   constructor(ctx, env) {
@@ -144,6 +150,7 @@ export class Watcher extends DurableObject {
   // --- watching ---
 
   async watch() {
+    if (Date.now() >= this.state.expires) return this.expire(); // before the price check, so a late hit cannot ring
     await this.loopIn(LOOP_MS);
     try {
       await this.load();
@@ -158,6 +165,12 @@ export class Watcher extends DurableObject {
       this.outage = down;
       await say(this.env, down ? 'I lost the live price, so your alarm will not work right now. I am still trying.' : 'The live price is back and your alarm is on.');
     }
+  }
+
+  async expire() {
+    const { coin, target } = this.state;
+    await this.enter({ phase: 'idle', coin });
+    await say(this.env, `The alarm expired and is now off. The market cap did not ${target.above ? 'reach' : 'fall to'} ${showUsd(target.usd)}.`, { disable_notification: true });
   }
 
   // Reads the whole pool at once. Starts the watch, and every 10 seconds covers anything the live feed missed.
@@ -285,9 +298,20 @@ export class Watcher extends DurableObject {
       return `Lock your phone now. I will ring it in ${test[1] ? `${test[1]} minutes` : '20 seconds'}.${paused}`;
     }
 
-    const [first, second] = text.split(/\s+/);
+    const expiry = text.match(/(?:^|\s)(\d{1,3}(?:\.\d+)?)\s*h(?:(?:ou)?rs?)?$/i);
+    const lasts = expiry && Number(expiry[1]) * HOUR_MS;
+    if (lasts === 0) return HELP;
+    const order = expiry ? text.slice(0, expiry.index).trim() : text;
+    if (!order) {
+      if (this.state.phase !== 'watching') return 'The alarm is off, so there is nothing to expire. Send a market cap with the hours, such as 5m 8h.';
+      this.state = { ...this.state, expires: Date.now() + lasts };
+      await this.ctx.storage.put('state', this.state);
+      return this.describe();
+    }
+
+    const [first, second] = order.split(/\s+/);
     const coin = isAddress(first) ? first : null;
-    const usd = parseUsd(coin ? second ?? '' : text);
+    const usd = parseUsd(coin ? second ?? '' : order);
     if (!coin && !usd) return HELP;
     const chosen = coin ?? this.state.coin;
     if (!chosen) return 'Send me the coin address first.';
@@ -307,18 +331,18 @@ export class Watcher extends DurableObject {
     const above = usd > cap;
     this.adopt(pool, read);
     this.cap = cap;
-    await this.enter(usd ? { phase: 'watching', coin: chosen, target: { usd, above } } : { phase: 'idle', coin: chosen });
+    await this.enter(usd ? { phase: 'watching', coin: chosen, target: { usd, above }, ...(lasts && { expires: Date.now() + lasts }) } : { phase: 'idle', coin: chosen });
     const now = `Market cap now: ${showUsd(cap)} (${pool.name}).`;
     return usd
-      ? `The alarm is on. ${now}\nI will wake you when it ${above ? 'reaches' : 'falls to'} ${showUsd(usd)}.`
-      : `${now}\nWhat market cap should wake you? For example 5m or 500k. The alarm is off until you send one.`;
+      ? `The alarm is on. ${now}\nI will wake you when it ${above ? 'reaches' : 'falls to'} ${showUsd(usd)}.${lasts ? `\nIt turns off in ${showTime(lasts)} if that has not happened.` : ''}`
+      : `${now}\nWhat market cap should wake you? For example 5m or 500k, or 5m 8h to give up after 8 hours. The alarm is off until you send one.`;
   }
 
   describe() {
     if (this.state.phase === 'ringing') return 'I am ringing your phone. Send stop to cancel.';
     if (this.state.phase === 'idle') return `The alarm is off.\n\n${HELP}`;
-    const { coin, target } = this.state;
+    const { coin, target, expires } = this.state;
     const live = this.feeds.filter((socket) => socket?.readyState === 1).length;
-    return `The alarm is on for ${coin}\nMarket cap now: ${this.cap ? showUsd(this.cap) : 'loading'}, checked ${Math.round((Date.now() - this.lastGood) / 1000)}s ago\nWakes you when it ${target.above ? 'reaches' : 'falls to'} ${showUsd(target.usd)}\nLive connections: ${live} of ${FEEDS}`;
+    return `The alarm is on for ${coin}\nMarket cap now: ${this.cap ? showUsd(this.cap) : 'loading'}, checked ${Math.round((Date.now() - this.lastGood) / 1000)}s ago\nWakes you when it ${target.above ? 'reaches' : 'falls to'} ${showUsd(target.usd)}\n${expires ? `Turns off in ${showTime(expires - Date.now())}` : 'Does not expire'}\nLive connections: ${live} of ${FEEDS}`;
   }
 }

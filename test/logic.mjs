@@ -79,6 +79,23 @@ const scenarios = {
     check(!!(await bot.waitHit(from, 3000)), 'and still rings');
     await bot.rang();
   },
+  async expiry({ check, chain, bot }) {
+    const live = async () => { for (let t = 0; t < 100 && chain.live < 2; t++) await sleep(100); await sleep(400); };
+    const expired = async (from) => { for (let t = 0; t < 250; t++) { const m = bot.sent.slice(from).find((m) => /expired/.test(m.text)); if (m) return m; await sleep(100); } };
+    check(/nothing to expire/.test(await bot.say('8h')), 'hours alone need an alarm to act on');
+    check(/reaches \$60K\.\nIt turns off in 8h/.test(await bot.say(`${COIN} 60k 8h`)) && /Turns off in 8h/.test(await bot.say('status')), 'sets a target with an expiry', bot.sent.at(-1).text.split('\n')[3]);
+    check(/\$60K\nTurns off in 1h 30m/.test(await bot.say('1.5 hours')), 'hours alone change the time and keep the target');
+    check(/Send me a coin/.test(await bot.say('60k 0h')) && /1h 30m/.test(await bot.say('status')), 'zero hours changes nothing');
+    await live(); let from = bot.sent.length; chain.trade(125);
+    check(!!(await bot.waitHit(from, 3000)), 'still rings before it expires'); await bot.rang(); await sleep(300);
+    chain.trade(100); check(/It turns off/.test(await bot.say('60k 8h')) && !/turns off/.test(await bot.say('60k')) && /Does not expire/.test(await bot.say('status')), 'a new target without hours does not expire');
+    from = bot.sent.length; await bot.say('60k 0.002h'); const note = await expired(from); await sleep(300);
+    check(/did not reach \$60K/.test(note?.text) && chain.live === 0, 'turns itself off on time and disconnects', note?.text);
+    chain.trade(130); await sleep(1500);
+    check(bot.hits(from).length === 0 && /alarm is off/.test(await bot.say('status')), 'a hit after that does not ring');
+    chain.trade(100); from = bot.sent.length; await bot.say('60k 0.003h'); bot.stop(); await sleep(11_500); chain.trade(130); await bot.start();
+    check(!!(await expired(from)) && bot.hits(from).length === 0, 'expires without ringing if it was down at the time');
+  },
   async graduation({ check, chain, bot }) {
     check(/\$10K \(pump\.fun curve\)/.test(await bot.say(`${COIN} 60k`)), 'prices a pump.fun curve coin', bot.sent.at(-1).text.split('\n')[0]);
     for (let t = 0; t < 60 && chain.live < 2; t++) await sleep(100); await sleep(400);
