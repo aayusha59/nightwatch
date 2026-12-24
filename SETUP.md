@@ -28,7 +28,7 @@ You need an iPhone on iOS 27, Telegram on that iPhone, and free accounts at Clou
 1. Open **Shortcuts** and create a new shortcut called `Nightwatch`.
 2. Tap **Edit**, then **Automation**, and choose the notification trigger ("When I receive a notification from"). Pick **Telegram**.
 3. Add a filter so the message must contain `MCAP HIT`.
-4. Turn **Confirm Before Run** off for the trigger.
+4. Tap the arrow on the trigger and check that **Enabled** is on.
 5. Tap the **Info** button, then **Privacy**, and turn **Allow Running When Locked** on.
 6. Add these two actions, in this order:
    1. **Start Timer**, set to 1 second. This is what rings.
@@ -37,7 +37,7 @@ You need an iPhone on iOS 27, Telegram on that iPhone, and free accounts at Clou
 ## 4. Make sure it can wake you
 
 - **Volume.** In Settings, open Sounds & Haptics, then Alarms and Timers. Turn off **Match Ringtone Volume** and turn the volume up.
-- **Timer sound.** In Clock, open Timers and pick a loud sound under When Timer Ends. Do not leave it on Stop Playing.
+- **Timer sound.** In Clock, open Timers and pick a loud **Sound**, such as Radar. Do not leave it on Stop Playing.
 - **Telegram.** Do not mute the bot. Do not require Face ID for Telegram. Keep its notification previews on.
 - **Sleep Focus.** Allow Telegram in it.
 
