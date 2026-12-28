@@ -111,6 +111,7 @@ Keep the shortcut's `/rang/` address private. Anyone who has it can silence an a
 | EVM chains | viem, which encodes the contract calls and decodes the answers |
 | Checking outside data | Zod, for everything that Telegram, the chain servers, and the settings send in |
 | Tests | Vitest and GitHub Actions |
+| Website | Next.js and Tailwind CSS |
 
 Only Telegram, the iPhone shortcut, and setup go through Express. An alert goes straight from the Durable Object to Telegram.
 
@@ -125,7 +126,7 @@ npm test
 npm run deploy
 ```
 
-`npm test` runs the unit tests, then the Worker itself against fake chains. `npm run test:network` uses real coins on real chains, so it needs a few minutes. Both use a fake Telegram, so they never message your bot. GitHub Actions runs the type check, `npm test`, and a test build on every push to `main` and every pull request.
+`npm test` runs the unit tests, then the Worker itself against fake chains. `npm run test:network` uses real coins on real chains, so it needs a few minutes. Both use a fake Telegram, so they never message your bot. GitHub Actions runs the type check, `npm test`, and both builds on every push to `main` and every pull request.
 
 | Path | Contents |
 | --- | --- |
@@ -149,3 +150,4 @@ npm run deploy
 | `test/network/` | EVM prices compared with an outside index, and rings on real trades on every chain |
 | `test/kit/` | The fake servers that the tests share |
 | `test/speed.ts` | Times how long a Solana trade takes to reach your PC |
+| `site/` | The website. `npm --prefix site run dev` shows it on your PC. |

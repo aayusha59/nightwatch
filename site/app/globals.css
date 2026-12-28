@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --background: 220 14% 4%;
+    --muted: 218 8% 11%;
+    --border: 218 8% 18%;
+    --foreground: 220 15% 94%;
+    --muted-foreground: 218 8% 65%;
+    --soft: 218 8% 48%;
+    --primary: 220 15% 94%;
+    --primary-foreground: 220 14% 4%;
+    --watch: 215 18% 68%;
+    --alarm: 0 100% 63%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply bg-background;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply overflow-x-clip bg-background text-foreground font-sans antialiased;
+  }
+
+  ::selection {
+    @apply bg-watch text-black;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Keeps the ASCII behind some text away from it. */
+  .halo {
+    background: hsl(var(--background));
+    box-shadow: 0 0 14px 12px hsl(var(--background));
+  }
+
+  /* The demo phone's metal edge, lit from the top left, with its buttons. */
+  .phone-edge {
+    background: linear-gradient(125deg, #9a9a9e, #3a3a3d 18%, #232325 50%, #38383b 82%, #7c7c80);
+  }
+
+  .phone-edge::before,
+  .phone-edge::after {
+    content: "";
+    position: absolute;
+    background: #4a4a4d;
+    left: -2px;
+    top: 150px;
+    width: 2px;
+    height: 56px;
+    border-radius: 2px;
+  }
+
+  .phone-edge::after {
+    left: 100%;
+    top: 190px;
+    height: 84px;
+  }
+
+  @media (min-width: 768px) {
+    .phone-edge::before {
+      left: 190px;
+      top: 100%;
+      width: 150px;
+      height: 2px;
+    }
+
+    .phone-edge::after {
+      left: 240px;
+      top: -2px;
+      width: 104px;
+      height: 2px;
+    }
+  }
+}
