@@ -222,15 +222,22 @@ async function bestPool(chain, coin, decimals, rpc, hops) {
   return best;
 }
 
-// Returns null when there is no such token on this chain.
+// Whether an address is a coin or a pool on this chain. One request, so every chain can be asked at once.
+export async function isHere(chain, address, rpc) {
+  const [decimals, token0] = await multicall([[address, FN.decimals], [address, FN.token0]], rpc);
+  return !!(decimals || token0);
+}
+
+// Accepts a coin address or a pool address. Null when it is neither on this chain.
 export async function findCoin(chain, coin, rpc) {
-  const [symbol, size, supply] = await multicall([[coin, FN.symbol], [coin, FN.decimals], [coin, FN.totalSupply]], rpc);
+  const [symbol, size, supply, token0, token1] = await multicall([[coin, FN.symbol], [coin, FN.decimals], [coin, FN.totalSupply], [coin, FN.token0], [coin, FN.token1]], rpc);
+  if (token0 && token1) return findCoin(chain, [token0, token1].map(addressOf).find((t) => !isQuote(chain, t)) ?? addressOf(token0), rpc);
   if (!size || !supply) return null;
   if (isQuote(chain, coin)) throw new Refusal('That is a dollar coin or the chain\'s own coin. Send me the memecoin\'s address.');
   const best = await bestPool(chain, coin, Number(num(size)), rpc, 1);
-  if (!best) throw new Refusal(`I found no pool for that coin on ${chain.name}.`);
+  if (!best) throw new Refusal(`I found no pool for that coin on ${chain.name}. If it is still on a launch page, send it again once it trades on an exchange.`);
   if (best.usd < MIN_LIQUIDITY_USD) throw new Refusal(`The biggest pool I found for that coin on ${chain.name} holds only $${Math.round(best.usd)}. That is too small to give a true price, so I will not use it.`);
-  return { symbol: text(symbol), pool: best.pool, usd: best.usd };
+  return { address: coin, symbol: text(symbol), pool: best.pool, usd: best.usd };
 }
 
 // ---------- reading prices ----------

@@ -11,7 +11,7 @@ export function parseUsd(text) {
 }
 
 export function showUsd(usd) {
-  const [unit, suffix] = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K'], [1, '']].find(([size]) => usd >= size) ?? [1, ''];
+  const [unit, suffix] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K'], [1, '']].find(([size]) => usd >= size) ?? [1, ''];
   return `$${Number((usd / unit).toPrecision(4))}${suffix}`;
 }
 
@@ -21,6 +21,12 @@ export function showPrice(usd) {
   if (usd >= 1) return `$${usd.toFixed(2)}`;
   const places = Math.min(20, 3 - Math.floor(Math.log10(usd)));
   return `$${usd.toFixed(places).replace(/0+$/, '')}`;
+}
+
+// Coin names are written by strangers. Keeps them short and stops one from faking the alert text.
+export function cleanSymbol(symbol) {
+  const plain = [...(symbol ?? '').replace(/[\p{C}\p{Z}]+/gu, ' ').trim()].slice(0, 16).join('');
+  return /mcap\s*hit/i.test(plain) ? null : plain || null;
 }
 
 export function showTime(ms) {

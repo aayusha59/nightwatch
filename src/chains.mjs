@@ -1,4 +1,9 @@
-// Every chain the bot can watch. Addresses are lower case, the way nodes return them.
+// Every chain the bot can watch, all behind the same few functions.
+import * as evm from './evm.mjs';
+import * as solana from './market.mjs';
+import { isAddress } from './solana.mjs';
+
+// Addresses are lower case, the way nodes return them.
 
 // Lists of fee sizes that pools are created with. PancakeSwap uses 2500 where Uniswap uses 3000.
 const FEES = [100, 500, 3000, 10000], CAKE_FEES = [100, 500, 2500, 10000], SPACINGS = [1, 10, 50, 100, 200];
@@ -15,9 +20,9 @@ export const EVM = {
     usd: { kind: 'v3', at: '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640', flip: true, decimals: 18, quoteDecimals: 6 },
     factories: [{ type: 'v2', at: '0x5c69bee701ef814a2b6a3edd4b1652cb9cc5aa6f' }, { type: 'fee', at: '0x1f98431c8ad98523631ae4a59f267346ea31f984', sizes: FEES }],
     v4: { manager: '0x000000000004444c5dc75cb358380d2e3de08a90', view: '0x7ffe42c4a5deea5b0fec41c94c136cf115597227', positions: '0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e' },
-    calls: ['https://eth.drpc.org', 'https://ethereum-rpc.publicnode.com', 'https://mainnet.gateway.tenderly.co'],
+    calls: ['https://mainnet.gateway.tenderly.co', 'https://eth.drpc.org', 'https://ethereum-rpc.publicnode.com', 'https://eth.api.pocket.network'],
     reach: { url: 'https://ethereum-rpc.publicnode.com', spans: [9000] },
-    live: ['wss://eth.drpc.org', 'wss://ethereum-rpc.publicnode.com', 'wss://mainnet.gateway.tenderly.co'],
+    live: ['wss://eth.drpc.org', 'wss://mainnet.gateway.tenderly.co', 'wss://ethereum-rpc.publicnode.com'],
   },
   base: {
     name: 'Base', index: 'base',
@@ -30,9 +35,9 @@ export const EVM = {
       { type: 'spacing', at: '0x5e7bb104d84c7cb9b682aac2f3d509f5f406809a', sizes: SPACINGS }, { type: 'fee', at: '0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865', sizes: CAKE_FEES },
     ],
     v4: { manager: '0x498581ff718922c3f8e6a244956af099b2652b2b', view: '0xa3c0c9b65bad0b08107aa264b0f3db444b867a71', positions: '0x7c5f5a4bbd8fd63184577525326123b519429bdc' },
-    calls: ['https://base.drpc.org', 'https://base.gateway.tenderly.co', 'https://base-rpc.publicnode.com'],
+    calls: ['https://base.drpc.org', 'https://base.gateway.tenderly.co', 'https://base.public.blockpi.network/v1/rpc/public', 'https://base.api.pocket.network'],
     reach: { url: 'https://base-rpc.publicnode.com', spans: [40_000] },
-    live: ['wss://base.drpc.org', 'wss://base.gateway.tenderly.co', 'wss://base-rpc.publicnode.com'],
+    live: ['wss://base.drpc.org', 'wss://base.gateway.tenderly.co', 'wss://base-rpc.publicnode.com', 'wss://base-rpc.blockreq.com/v1/rpc/public'],
   },
   bsc: {
     name: 'BNB Chain', index: 'bsc',
@@ -42,9 +47,9 @@ export const EVM = {
     factories: [{ type: 'v2', at: '0xca143ce32fe78f1f7019d7d551a6402fc5350c73' }, { type: 'fee', at: '0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865', sizes: CAKE_FEES }, { type: 'fee', at: '0xdb1d10011ad0ff90774d0c6bb92e5c5c8b4461f7', sizes: FEES }],
     v4: { manager: '0x28e2ea090877bf75740558f6bfb36a5ffee9e9df', view: '0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4', positions: '0x7a4a5c919ae2541aed11041a1aeee68f1287f95b' },
     infinity: '0xa0ffb9c1ce1fe56963b0321b32e7a0302114058b', infinityVault: '0x238a358808379702088667322f80ac48bad5e6c4',
-    calls: ['https://bsc.drpc.org', 'https://bsc-dataseed.bnbchain.org', 'https://bsc-rpc.publicnode.com', 'https://bsc-dataseed1.defibit.io'],
+    calls: ['https://bsc-dataseed.bnbchain.org', 'https://rpc-bsc.48.club', 'https://bsc-dataseed1.defibit.io', 'https://bsc.api.pocket.network', 'https://bsc.drpc.org'],
     reach: { url: 'https://bsc-rpc.publicnode.com', spans: [9000] },
-    live: ['wss://bsc.drpc.org', 'wss://bsc-rpc.publicnode.com'],
+    live: ['wss://bsc.drpc.org', 'wss://bsc-rpc.publicnode.com', 'wss://bsc-rpc.blockreq.com/v1/rpc/public'],
   },
   robinhood: {
     name: 'Robinhood Chain', index: 'robinhood',
@@ -56,7 +61,7 @@ export const EVM = {
       { type: 'spacing', at: '0xc63d7338c178e805c544b8f897066bd3bbcbe136', sizes: SPACINGS }, { type: 'spacing', at: '0xe0c4ceb92d08ca985bb70fe0a22feb121a9854a8', sizes: SPACINGS },
     ],
     v4: { manager: '0x8366a39cc670b4001a1121b8f6a443a643e40951', view: '0xf3334192d15450cdd385c8b70e03f9a6bd9e673b', positions: '0x58daec3116aae6d93017baaea7749052e8a04fa7' },
-    calls: ['https://robinhood.drpc.org', 'https://robinhood-rpc.publicnode.com', 'https://rpc.mainnet.chain.robinhood.com'],
+    calls: ['https://robinhood.drpc.org', 'https://robinhood-rpc.publicnode.com', 'https://robinhood.api.pocket.network', 'https://rpc.mainnet.chain.robinhood.com'],
     reach: { url: 'https://rpc.mainnet.chain.robinhood.com', spans: [20_000, 9_000_000] },
     live: ['wss://robinhood.drpc.org', 'wss://robinhood-rpc.publicnode.com'],
   },
@@ -72,8 +77,48 @@ export const EVM = {
       { type: 'spacing', at: '0x32b9da73215255d50d84feb51540b75acc1324c2', sizes: [1, 10, 50, 100, 200] },
     ],
     v4: { manager: '0x12d4fd9c5dedd00ab8a0bce2cf0167bbf94b6b1f', view: '0x1656326235cb9e34cb58cade53ae30789ab32a1a', positions: '0x0d7ab5b3db668128aff6f70c4ebc71d7d4da9bf9' },
-    calls: ['https://hyperliquid.drpc.org', 'https://rpc.hyperliquid.xyz/evm', 'https://rpc.hypurrscan.io'],
+    calls: ['https://hyperliquid.drpc.org', 'https://rpc.hyperliquid.xyz/evm', 'https://hyperliquid-json-rpc.stakely.io', 'https://rpc.hypurrscan.io'],
     reach: { url: 'https://rpc.hyperliquid.xyz/evm', spans: [990] },
     live: ['wss://hyperliquid.drpc.org'],
   },
 };
+
+// Pasting is hidden during setup, so the same URL can arrive twice in a row with nothing between.
+const listed = (urls) => (urls ? [...new Set(urls.match(/(?:http|ws)s?:\/\/.+?(?=(?:http|ws)s?:\/\/|[\s,]|$)/g))] : undefined);
+
+// What each chain can do:
+//   servers(env)                      where to ask, see net.mjs
+//   isHere(address, call)             is there a coin or a pool at this address
+//   find(address, call)               { address, symbol, pool }, or null. `pool` is plain data that is saved with the coin
+//   read(coins, call)                 { price, supply, ... } for each coin, or null where the pool is gone
+//   subscriptions(pool)               live updates to ask for
+//   priceAfter(pool, facts, i, update)  dollars per coin after update number i, or null
+//   newer(old, facts)                 facts, without going back in time
+export const CHAINS = {
+  solana: {
+    name: 'Solana',
+    unsubscribe: 'accountUnsubscribe',
+    // The live connections use two different companies, so one of them failing does not stop both.
+    servers: (env) => { const own = listed(env.RPC_URLS) ?? []; return { own, live: [...own, env.SOLANA_BACKUP || 'wss://solana-rpc.publicnode.com'] }; },
+    find: solana.findCoin, read: solana.readCoins, subscriptions: solana.subscriptions, priceAfter: solana.priceAfter, newer: solana.newer,
+  },
+  ...Object.fromEntries(Object.entries(EVM).map(([id, chain]) => [id, {
+    name: chain.name,
+    unsubscribe: 'eth_unsubscribe',
+    servers: (env) => { const own = listed(env[`RPC_${id.toUpperCase()}`]); return { own, calls: chain.calls, live: own ?? chain.live }; },
+    isHere: (address, call) => evm.isHere(chain, address, call),
+    find: (address, call) => evm.findCoin(chain, address, call),
+    read: (coins, call) => evm.readCoins(chain, coins, call),
+    subscriptions: (pool) => evm.subscriptions(chain, pool),
+    priceAfter: (pool, facts, i, log) => evm.priceAfter(pool, facts, log),
+    newer: (old, facts) => facts,
+  }])),
+};
+
+// The first coin address in a message, which may be a link. Null if there is none.
+export function findAddress(text) {
+  const evmAddress = text.match(/0x[0-9a-fA-F]{40}(?![0-9a-zA-Z])/)?.[0];
+  if (evmAddress) return { raw: evmAddress, address: evmAddress.toLowerCase(), chains: Object.keys(EVM) };
+  const raw = text.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/g)?.find(isAddress);
+  return raw ? { raw, address: raw, chains: ['solana'] } : null;
+}
