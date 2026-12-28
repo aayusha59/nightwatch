@@ -1,10 +1,13 @@
 {
-  "name": "mcap-alarm",
+  "name": "mcap-alarm", // the live bot. A new name here would create a second, empty one
   "main": "src/index.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
-  "durable_objects": { "bindings": [{ "name": "WATCHER", "class_name": "Watcher" }] },
+  "durable_objects": {
+    "bindings": [{ "name": "WATCHER", "class_name": "Watcher" }],
+    "code_update_strategy": { "mode": "immediate" } // otherwise the old code keeps running for up to 5 minutes
+  },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Watcher"] }],
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }

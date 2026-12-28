@@ -151,6 +151,7 @@ export class Watcher extends DurableObject {
       await this.telegram('setWebhook', { url: result.url, secret_token: this.env.HOOK_SECRET, allowed_updates: ['message', 'callback_query'] }),
       await this.telegram('setMyCommands', { commands: COMMANDS.map(([command, description]) => ({ command, description })) }),
     ];
+    console.log('connecting the buttons:', answers.map((a) => (a.ok ? 'ok' : a.description)).join(', '));
     if (answers.every((a) => a.ok)) { this.connected = true; await this.ctx.storage.put('buttons', true); }
   }
 
