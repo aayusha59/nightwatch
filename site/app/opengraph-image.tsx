@@ -7,12 +7,12 @@ export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
 export default async function Image() {
-  const scene = await readFile(join(process.cwd(), "images/share.jpg"), "base64")
+  const scene = await readFile(join(process.cwd(), "images/share.png"), "base64")
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: "#000", color: "#ecebe7" }}>
-        <img src={`data:image/jpeg;base64,${scene}`} width={1200} height={630} style={{ position: "absolute", left: 0, top: 0 }} />
-        <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 630, backgroundImage: "linear-gradient(to right, rgba(0,0,0,0.75), rgba(0,0,0,0.1))" }} />
+        <img src={`data:image/png;base64,${scene}`} width={1200} height={630} style={{ position: "absolute", left: 0, top: 0 }} />
+        <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 630, backgroundImage: "linear-gradient(to right, rgba(0,0,0,0.7) 35%, rgba(0,0,0,0) 62%)" }} />
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 38 }}>
             <svg width="54" height="54" viewBox="0 0 32 32">
