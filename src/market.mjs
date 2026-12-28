@@ -1,4 +1,5 @@
 // Finds a coin's pool on-chain and turns raw account bytes into a dollar market cap.
+import { Refusal } from './format.mjs';
 import { b58decode, i128, key, pda, u64, u128 } from './solana.mjs';
 
 const PUMP = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
@@ -32,9 +33,6 @@ const POOLS = {
 const BASE64 = { encoding: 'base64', commitment: 'processed' };
 export const bytes = (account) => Buffer.from(account.data[0], 'base64');
 const vaultAmount = (buf) => Number(u64(buf, 64));
-
-// An Error whose message is written for the operator.
-export class Refusal extends Error {}
 
 function sqrtPrice(buf, at, decimals0, decimals1) {
   const root = Number(u128(buf, at)) / 2 ** 64;
@@ -178,16 +176,4 @@ export async function readPool(pool, rpc) {
 export function marketCap(pool, buffers, { decimals, supply, solUsd }) {
   const usd = pool.price(buffers, decimals) * supply * (pool.quote === WSOL ? solUsd : 1);
   return Number.isFinite(usd) && usd > 0 ? usd : null;
-}
-
-// "5m", "500k", "1.2b", "$5,000,000" to a number of dollars, or null.
-export function parseUsd(text) {
-  const m = /^\$?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d*\.?\d+)([kmb]?)$/i.exec(text);
-  const usd = m && Number(m[1].replaceAll(',', '')) * { k: 1e3, m: 1e6, b: 1e9, '': 1 }[m[2].toLowerCase()];
-  return usd || null;
-}
-
-export function showUsd(usd) {
-  const [unit, suffix] = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K'], [1, '']].find(([size]) => usd >= size) ?? [1, ''];
-  return `$${Number((usd / unit).toPrecision(4))}${suffix}`;
 }

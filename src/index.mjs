@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { createHash } from 'node:crypto';
-import { bytes, findPool, marketCap, parseUsd, readPool, Refusal, showUsd } from './market.mjs';
+import { parseUsd, Refusal, showTime, showUsd } from './format.mjs';
+import { bytes, findPool, marketCap, readPool } from './market.mjs';
 import { isAddress } from './solana.mjs';
 
 const LOOP_MS = 10_000;
@@ -17,11 +18,6 @@ const endpoints = (env) => [...new Set(env.RPC_URLS.match(/https?:\/\/.+?(?=http
 // Runs in Europe, close to Telegram's servers. Only the first call ever made decides this.
 const watcher = (env) => env.WATCHER.get(env.WATCHER.idFromName('main'), { locationHint: 'weur' });
 const KNOWN_COIN = '9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump';
-
-function showTime(ms) {
-  const minutes = Math.max(1, Math.round(ms / 60_000)), h = Math.floor(minutes / 60), m = minutes % 60;
-  return [h && `${h}h`, m && `${m}m`].filter(Boolean).join(' ');
-}
 
 export default {
   async fetch(request, env) {
