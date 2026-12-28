@@ -1,20 +1,11 @@
 import type { ReactNode } from "react"
-import Image from "next/image"
+import { Ascii, MotionButton } from "@/components/ascii"
 import { Demo } from "@/components/demo"
 import { Header } from "@/components/header"
-import { HeroVideo } from "@/components/hero-video"
 import { Logo } from "@/components/logo"
 import { Telegram } from "@/components/telegram"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
-import bridge from "@/images/bridge.webp"
-import eye from "@/images/eye.webp"
-import garden from "@/images/garden.webp"
-import hands from "@/images/hands.webp"
-import hill from "@/images/hill.webp"
-import stairs from "@/images/stairs.webp"
-import tree from "@/images/tree.webp"
-import world from "@/images/world.webp"
 import { REPO, SECTIONS, SETUP } from "@/lib/links"
 import { cn } from "@/lib/utils"
 
@@ -96,9 +87,9 @@ export default function Home() {
       <Header />
       <main>
         <section id="top" className="relative flex min-h-svh flex-col overflow-hidden">
-          <HeroVideo />
-          <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-r from-black/80 via-black/40 to-transparent md:block" />
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black from-30% via-black/75 via-55% to-black/10 to-80% md:from-0% md:via-transparent md:via-50% md:to-black/30 md:to-100%" />
+          <Ascii scene="city" className="absolute inset-0" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-background from-50% to-transparent to-65% md:from-0% md:to-25%" />
+          <MotionButton className="absolute bottom-6 right-6 z-10 lg:bottom-10 lg:right-12" />
           <div className="container relative flex flex-1 flex-col justify-end pb-12 pt-32 md:justify-center">
             <h1 className="text-[clamp(2.9rem,7.4vw,6.75rem)] leading-[0.95] tracking-[-0.045em]">
               Set your alarm <span className="block">for a market cap</span>
@@ -140,7 +131,7 @@ export default function Home() {
               <span className="block text-foreground/60">Pick.</span>
               <span className="block text-foreground/35">Sleep.</span>
             </h2>
-            <Image src={tree} alt="" sizes="(min-width: 1024px) 45vw, 90vw" className="mx-auto h-[340px] w-full object-contain object-bottom sm:h-[460px] lg:h-[620px]" />
+            <Ascii scene="clock" className="h-[380px] w-full sm:h-[480px] lg:h-[640px]" />
           </div>
           <ol className="grid gap-4 lg:grid-cols-3">
             {STEPS.map(({ title, text, message }, i) => (
@@ -159,8 +150,8 @@ export default function Home() {
           <div className="container">
             <Heading soft="Hear it on your iPhone." className="text-center">Set it in Telegram.</Heading>
           </div>
-          <Image src={hands} alt="" sizes="(min-width: 768px) 100vw, 170vw" className="relative left-1/2 w-[170%] max-w-none -translate-x-1/2 sm:w-full" />
-          <div className="container relative -mt-[34%] grid items-center gap-x-12 gap-y-10 sm:-mt-[15%] lg:grid-cols-[1fr_420px_1fr]">
+          <Ascii scene="plane" className="h-[340px] sm:h-[460px] lg:h-[540px]" />
+          <div className="container relative -mt-12 grid items-center gap-x-12 gap-y-10 sm:-mt-20 lg:-mt-28 lg:grid-cols-[1fr_420px_1fr]">
             <div className="order-2 lg:order-none">
               <h3 className="text-2xl tracking-[-0.02em]">One tap changes it</h3>
               <p className="mt-3 max-w-[36ch] leading-relaxed text-muted-foreground">There&apos;s no app to install. Each coin shows its market cap, its target and whether its alarm is on.</p>
@@ -177,7 +168,7 @@ export default function Home() {
 
         <section id="speed" className="container pt-28 lg:pt-44">
           <Heading soft="not a price website.">It reads the trades,</Heading>
-          <Image src={garden} alt="" sizes="(min-width: 1400px) 1304px, 100vw" className="mt-6 h-[220px] w-full object-cover sm:h-auto" />
+          <Ascii scene="pool" className="mt-6 h-[300px] lg:h-[420px]" />
           <dl className="grid gap-4 sm:grid-cols-3 lg:gap-6">
             {DELAYS.map(([delay, chain]) => (
               <div key={chain} className="flex flex-col-reverse justify-end border p-8 lg:p-10">
@@ -191,7 +182,7 @@ export default function Home() {
 
         <section id="chains" className="container pt-28 lg:pt-44">
           <div className="grid items-center gap-8 lg:grid-cols-[auto_1fr] lg:gap-16">
-            <Image src={world} alt="" sizes="(min-width: 1024px) 340px, 240px" className="w-56 lg:w-[340px]" />
+            <Ascii scene="links" className="aspect-square w-full max-w-[340px] lg:w-[460px] lg:max-w-none" />
             <div>
               <Heading soft="One night watch.">Six chains.</Heading>
               <Lead className="mt-8">Watch up to 10 coins at once, on any mix of them. Paste an address and the bot works out the rest.</Lead>
@@ -199,7 +190,7 @@ export default function Home() {
           </div>
           <dl className="mt-14 grid gap-px border bg-border sm:grid-cols-2 lg:mt-20 lg:grid-cols-3">
             {CHAINS.map(([chain, pools]) => (
-              <div key={chain} className="bg-black p-8">
+              <div key={chain} className="bg-background p-8">
                 <dt className="text-2xl tracking-[-0.02em]">{chain}</dt>
                 <dd className="mt-2 leading-relaxed text-muted-foreground">{pools}</dd>
               </div>
@@ -211,8 +202,8 @@ export default function Home() {
           <Heading soft="never trading.">Always watching,</Heading>
           <Lead className="mt-8">It reads public prices and nothing else. There&apos;s no wallet to connect, so it can&apos;t touch your coins.</Lead>
           <div className="mt-14 grid gap-4 lg:mt-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div className="relative flex min-h-[420px] flex-col justify-between overflow-hidden border p-8 lg:p-12">
-              <Image src={eye} alt="" sizes="(min-width: 1024px) 520px, 90vw" className="absolute -right-10 top-1/2 h-[112%] w-auto max-w-none -translate-y-1/2 [mask-image:linear-gradient(#000_74%,transparent_86%)] sm:right-0" />
+            <div className="relative flex min-h-[520px] flex-col overflow-hidden border p-8 lg:min-h-[420px] lg:p-12">
+              <Ascii scene="owl" className="absolute inset-0" />
               <p className="relative">
                 <span className="block text-8xl tracking-[-0.05em]">0</span>
                 <span className="mt-3 block text-lg text-muted-foreground">wallets connected</span>
@@ -220,7 +211,7 @@ export default function Home() {
             </div>
             <dl className="grid gap-px border bg-border">
               {WATCH.map(([title, text]) => (
-                <div key={title} className="bg-black px-8 py-6">
+                <div key={title} className="bg-background px-8 py-6">
                   <dt className="text-xl tracking-[-0.015em]">{title}</dt>
                   <dd className="mt-1.5 leading-relaxed text-muted-foreground">{text}</dd>
                 </div>
@@ -230,9 +221,7 @@ export default function Home() {
         </section>
 
         <section id="setup" className="relative mt-28 overflow-hidden lg:mt-44">
-          <Image src={stairs} alt="" sizes="(min-width: 1024px) 800px, 100vw" className="absolute bottom-0 right-0 h-full w-full object-cover object-right-bottom opacity-40 lg:w-auto lg:opacity-100" />
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black via-black/20 to-transparent lg:bg-gradient-to-r lg:via-black/60" />
-          <div className="container relative py-12 lg:py-20">
+          <div className="container relative z-20 py-12 lg:py-20">
             <Heading soft="On free accounts.">Run your own.</Heading>
             <Lead className="mt-8 max-w-[38ch]">You use a PC once, for setup. After that the bot runs in the cloud, day and night.</Lead>
             <dl className="mt-12 grid max-w-2xl gap-x-10 gap-y-8 sm:grid-cols-2">
@@ -247,6 +236,8 @@ export default function Home() {
               <a href={SETUP}>Open the setup guide</a>
             </Button>
           </div>
+          <div aria-hidden className="absolute inset-0 z-10 hidden bg-gradient-to-r from-background/90 from-40% to-transparent to-60% lg:block" />
+          <Ascii scene="lighthouse" className="h-[440px] lg:absolute lg:inset-0 lg:h-auto" />
         </section>
 
         <section id="faq" className="paper">
@@ -277,16 +268,13 @@ export default function Home() {
                 </Button>
               </div>
             </div>
-            <Image src={bridge} alt="" sizes="(min-width: 1024px) 760px, 100vw" className="w-full lg:absolute lg:bottom-px lg:right-px lg:w-[62%]" />
+            <Ascii scene="sleeper" className="h-[340px] sm:h-[460px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[56%]" />
           </div>
         </section>
       </main>
 
       <footer>
-        <div className="relative">
-          <Image src={hill} alt="" sizes="100vw" className="h-[240px] w-full object-cover sm:h-auto" />
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black to-transparent to-50%" />
-        </div>
+        <Ascii scene="dawn" className="h-[260px] sm:h-[340px] lg:h-[440px]" />
         <div className="container flex flex-col items-start justify-between gap-6 pb-12 pt-6 lg:flex-row lg:items-center">
           <Logo />
           <nav aria-label="Footer" className="flex flex-wrap gap-x-7 text-muted-foreground">
