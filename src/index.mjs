@@ -102,6 +102,7 @@ export class Watcher extends DurableObject {
     this.retryMs = Number(env.RETRY_MS) || RETRY_MS;
     this.testDelayMs = Number(env.TEST_DELAY_MS) || TEST_DELAY_MS;
     this.outageMs = Number(env.OUTAGE_MS) || OUTAGE_MS;
+    this.searchMs = Number(env.SEARCH_MS) || HOUR_MS;
     this.nodes = Object.fromEntries(Object.entries(CHAINS).map(([id, chain]) => [id, new Nodes(chain.name, chain.servers(env))]));
     this.lines = Object.fromEntries(Object.keys(CHAINS).map((id) => [id, Array(LINES).fill(null)]));
     this.seen = new Map(); // coin id → { facts, price, cap, at }
@@ -234,14 +235,14 @@ export class Watcher extends DurableObject {
   // Finds a coin's pool again when the old one is gone, and once an hour in case trading moved elsewhere.
   searchAgain(coins) {
     const now = Date.now(), due = (coin) => (this.searches.get(coin.id)?.next ?? 0) <= now;
-    const coin = this.searching ? null : coins.find((c) => (!c.pool || now - c.foundAt > HOUR_MS) && due(c));
+    const coin = this.searching ? null : coins.find((c) => (!c.pool || now - c.foundAt > this.searchMs) && due(c));
     if (coin) this.ctx.waitUntil(this.search(coin));
   }
 
   async search(coin) {
     this.searching = true;
     try {
-      const found = await CHAINS[coin.chain].find(coin.address, this.nodes[coin.chain].call);
+      const found = await CHAINS[coin.chain].find(coin.address, this.nodes[coin.chain].call, coin.pool);
       if (!found) throw new Error('no coin there');
       this.searches.delete(coin.id);
       this.adopt(coin, found);

@@ -89,7 +89,7 @@ const listed = (urls) => (urls ? [...new Set(urls.match(/(?:http|ws)s?:\/\/.+?(?
 // What each chain can do:
 //   servers(env)                      where to ask, see net.mjs
 //   isHere(address, call)             is there a coin or a pool at this address
-//   find(address, call)               { address, symbol, pool }, or null. `pool` is plain data that is saved with the coin
+//   find(address, call, known)        { address, symbol, pool }, or null. `pool` is plain data that is saved with the coin
 //   read(coins, call)                 { price, supply, ... } for each coin, or null where the pool is gone
 //   subscriptions(pool)               live updates to ask for
 //   priceAfter(pool, facts, i, update)  dollars per coin after update number i, or null
@@ -107,7 +107,7 @@ export const CHAINS = {
     unsubscribe: 'eth_unsubscribe',
     servers: (env) => { const own = listed(env[`RPC_${id.toUpperCase()}`]); return { own, calls: chain.calls, live: own ?? chain.live }; },
     isHere: (address, call) => evm.isHere(chain, address, call),
-    find: (address, call) => evm.findCoin(chain, address, call),
+    find: (address, call, known) => evm.findCoin(chain, address, call, known),
     read: (coins, call) => evm.readCoins(chain, coins, call),
     subscriptions: (pool) => evm.subscriptions(chain, pool),
     priceAfter: (pool, facts, i, log) => evm.priceAfter(pool, facts, log),

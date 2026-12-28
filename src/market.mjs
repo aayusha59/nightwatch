@@ -138,7 +138,8 @@ function symbolOf(mint, metadata) {
 }
 
 // Accepts a coin address or a pool address. Null if the address is not on Solana.
-export async function findCoin(address, rpc) {
+// known: the pool in use, so that a search that misses it cannot settle for a worse one.
+export async function findCoin(address, rpc, known) {
   if (isQuote(address)) throw new Refusal('That is SOL or a dollar coin. Send me the memecoin\'s address.');
   const curveAddress = pda(['bonding-curve', b58decode(address)], PUMP);
   const metadataAddress = (mint) => pda(['metadata', b58decode(METADATA), b58decode(mint)], METADATA);
@@ -153,6 +154,7 @@ export async function findCoin(address, rpc) {
   const symbol = symbolOf(account, metadata), live = decodeCurve(curveAddress, curve, address);
   if (live) return { address, symbol, pool: live };
   const candidates = await searchPools(address, rpc);
+  if (known?.quoteVault && !candidates.some((pool) => pool.quoteVault === known.quoteVault)) candidates.push(known);
   if (!candidates.length) throw new Refusal('I found no pump.fun, PumpSwap, Raydium or Orca pool for that coin.');
   const { pool, usd } = await deepest(candidates, rpc);
   if (usd < MIN_LIQUIDITY_USD) throw new Refusal(`The biggest pool I found for that coin holds only $${Math.round(usd)}. That is too small to give a true price, so I will not use it.`);

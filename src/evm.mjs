@@ -158,7 +158,7 @@ async function identify(chain, coin, candidates, rpc) {
   const add = (kind, at, tokens, state, liquidity) => {
     if (!tokens.includes(coin)) return;
     const flip = tokens[1] === coin, quote = tokens[flip ? 0 : 1], ratio = KINDS[kind].ratio(words(state));
-    if (Number.isFinite(ratio) && ratio > 0) out.push({ kind, at, flip, quote, ratio, state, liquidity, seen: merged[at].seen ?? false });
+    if (Number.isFinite(ratio) && ratio > 0) out.push({ kind, at, tokens, flip, quote, ratio, state, liquidity, seen: merged[at].seen ?? false });
   };
   single.forEach(({ at }, i) => {
     const a = Object.fromEntries(asked.map((f, j) => [f, answers[i * asked.length + j]]));
@@ -186,21 +186,21 @@ function depthUsd(pool, balance, quoteDecimals, quoteUsd) {
 const weight = (p) => p.usd * (p.seen ? 10 : 1);
 const strongest = (ranked) => ranked.sort((a, b) => weight(b) - weight(a))[0] ?? null;
 
-async function bestPool(chain, coin, decimals, rpc, hops) {
+async function bestPool(chain, coin, decimals, rpc, hops, current = []) {
   const quotes = [chain.wrapped, ...Object.keys(chain.stables)].filter((q) => q !== coin);
   const [official, recent, listed] = await Promise.all([
     multicall(factoryCalls(chain, coin, quotes), rpc).then((found) => found.filter((d) => d && num(d)).map((d) => ({ at: addressOf(d) }))),
     recentPools(chain, coin, rpc, hops > 0).catch(() => []),
     listedPools(chain, coin).catch(() => []),
   ]);
-  const pools = await identify(chain, coin, [...official, ...recent, ...listed], rpc);
+  const pools = await identify(chain, coin, [...current, ...official, ...recent, ...listed], rpc);
   const known = pools.filter((p) => isQuote(chain, p.quote));
   const [native, ...balances] = await multicall([KINDS[chain.usd.kind].read(chain.usd, chain), ...known.map((p) => [p.quote === ZERO ? chain.wrapped : p.quote, FN.balanceOf + pad(p.at.slice(0, 42))])], rpc);
   const nativeUsd = priceFrom(chain.usd, KINDS[chain.usd.kind].ratio(words(native)), 1);
   const ranked = known.map((p, i) => {
     const stable = p.quote in chain.stables, d = quoteDecimals(chain, p.quote);
     const usd = depthUsd(p, KINDS[p.kind].manager ? null : num(balances[i]), d, stable ? 1 : nativeUsd);
-    return { usd, seen: p.seen, pool: { kind: p.kind, at: p.at, flip: p.flip, decimals, quoteDecimals: d, quote: stable ? 'usd' : 'native' } };
+    return { usd, seen: p.seen, pool: { kind: p.kind, at: p.at, tokens: p.tokens, flip: p.flip, decimals, quoteDecimals: d, quote: stable ? 'usd' : 'native' } };
   });
   if (strongest(ranked)?.usd >= PLENTY_USD || !hops) return strongest(ranked);
 
@@ -214,7 +214,7 @@ async function bestPool(chain, coin, decimals, rpc, hops) {
     unpriced = false;
     const [balance, ...state] = await multicall([[p.quote, FN.balanceOf + pad(p.at.slice(0, 42))], ...stateCalls(chain, quote.pool)], rpc);
     const quoteUsd = usdOf(chain, quote.pool, state);
-    ranked.push({ usd: depthUsd(p, KINDS[p.kind].manager ? null : num(balance), d, quoteUsd), seen: p.seen, pool: { kind: p.kind, at: p.at, flip: p.flip, decimals, quoteDecimals: d, quote: quote.pool } });
+    ranked.push({ usd: depthUsd(p, KINDS[p.kind].manager ? null : num(balance), d, quoteUsd), seen: p.seen, pool: { kind: p.kind, at: p.at, tokens: p.tokens, flip: p.flip, decimals, quoteDecimals: d, quote: quote.pool } });
     break; // one is enough, and a second search could pass Cloudflare's limit of 50 requests
   }
   const best = strongest(ranked);
@@ -229,12 +229,13 @@ export async function isHere(chain, address, rpc) {
 }
 
 // Accepts a coin address or a pool address. Null when it is neither on this chain.
-export async function findCoin(chain, coin, rpc) {
+// known: the pool in use, so that a search that misses it cannot settle for a worse one.
+export async function findCoin(chain, coin, rpc, known) {
   const [symbol, size, supply, token0, token1] = await multicall([[coin, FN.symbol], [coin, FN.decimals], [coin, FN.totalSupply], [coin, FN.token0], [coin, FN.token1]], rpc);
   if (token0 && token1) return findCoin(chain, [token0, token1].map(addressOf).find((t) => !isQuote(chain, t)) ?? addressOf(token0), rpc);
   if (!size || !supply) return null;
   if (isQuote(chain, coin)) throw new Refusal('That is a dollar coin or the chain\'s own coin. Send me the memecoin\'s address.');
-  const best = await bestPool(chain, coin, Number(num(size)), rpc, 1);
+  const best = await bestPool(chain, coin, Number(num(size)), rpc, 1, known ? [{ at: known.at, tokens: known.tokens }] : []);
   if (!best) throw new Refusal(`I found no pool for that coin on ${chain.name}. If it is still on a launch page, send it again once it trades on an exchange.`);
   if (best.usd < MIN_LIQUIDITY_USD) throw new Refusal(`The biggest pool I found for that coin on ${chain.name} holds only $${Math.round(best.usd)}. That is too small to give a true price, so I will not use it.`);
   return { address: coin, symbol: text(symbol), pool: best.pool, usd: best.usd };
