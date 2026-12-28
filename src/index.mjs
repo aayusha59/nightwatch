@@ -210,6 +210,7 @@ export class Watcher extends DurableObject {
     }, () => {
       if (this.lines[id][n] !== line) return;
       this.lines[id][n] = null;
+      console.log(`${CHAINS[id].name}: the live connection to ${new URL(url).host} ended after ${Math.round((Date.now() - line.opened) / 1000)}s, ${this.isLive(id) ? 'the other one is up' : 'none left'}`); // the host only, because the rest of the address can hold a key
       if (!line.steady) nodes.failed(url); // so the next try goes to another server
       this.nextPoll = Math.min(this.nextPoll, Date.now() + (line.steady ? 0 : FAST_POLL_MS));
       this.ctx.waitUntil(this.plan());
