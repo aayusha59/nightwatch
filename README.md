@@ -128,3 +128,4 @@ npx wrangler deploy
 | `test/prices.mjs` | Compares EVM prices with an outside index |
 | `test/live.mjs` | Rings on real trades of real coins on every chain |
 | `test/kit.mjs` | The fake servers that the suites share |
+| `site/` | The website. `npm --prefix site run dev` shows it on your PC. |
