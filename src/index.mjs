@@ -279,8 +279,8 @@ export class Watcher extends DurableObject {
     const fresh = gone.filter((coin) => !this.lost.has(coin.id)), back = this.armed().filter((coin) => this.lost.has(coin.id) && !gone.includes(coin));
     for (const coin of fresh) this.lost.set(coin.id, now);
     for (const coin of back) this.lost.delete(coin.id);
-    if (fresh.length) await this.send(menu.note(`I lost the live price of ${names(fresh)}, so that alarm will not work right now. I am still trying.`));
-    if (back.length) await this.send(menu.note(`The live price of ${names(back)} is back and the alarm works again.`), { disable_notification: true });
+    if (fresh.length) await this.send(menu.note(`I lost the live price of ${names(fresh)}, so ${fresh.length === 1 ? 'that alarm' : 'those alarms'} will not work right now. I am still trying.`));
+    if (back.length) await this.send(menu.note(`The live price of ${names(back)} is back, so ${back.length === 1 ? 'that alarm works' : 'those alarms work'} again.`), { disable_notification: true });
   }
 
   // ---------- ringing ----------
@@ -452,8 +452,8 @@ export class Watcher extends DurableObject {
     if (!coin) return this.home('That coin was deleted.');
     switch (verb) {
       case 'c': return this.card(coin);
-      case 'off': await this.turnOff([coin]); return this.card(coin);
-      case 'on': if (!coin.alarm) await this.turnOn(coin, coin.target); return this.card(coin);
+      case 'off': await this.turnOff([coin]); return value === 'home' ? this.home() : this.card(coin);
+      case 'on': if (!coin.alarm) await this.turnOn(coin, coin.target); return value === 'home' ? this.home() : this.card(coin);
       case 't': if (!value) return this.targets(coin); await this.turnOn(coin, Number(value), Number(hours)); return this.card(coin);
       case 'x': return value === undefined ? menu.expiry(coin) : this.setExpiry(coin, Number(value));
       case 'd': if (value !== 'yes') return menu.confirmDelete(coin); await this.deleteCoin(coin); return this.home(`${menu.nameOf(coin)} is deleted.`);

@@ -43,7 +43,7 @@ function plan({ alarm, target }, seen) {
   return `Rings when it ${alarm.above ? 'reaches' : 'falls to'} ${goal}${alarm.expires ? `\nTurns off in ${showTime(alarm.expires - Date.now())}` : ''}`;
 }
 
-const switchFor = (coin) => (coin.alarm ? ['Turn off', `off:${coin.id}`, RED] : coin.target ? ['Turn on', `on:${coin.id}`, GREEN] : ['Set target', `t:${coin.id}`, BLUE]);
+const switchFor = (coin, after = '') => (coin.alarm ? ['Turn off', `off:${coin.id}${after}`, RED] : coin.target ? ['Turn on', `on:${coin.id}${after}`, GREEN] : ['Set target', `t:${coin.id}`, BLUE]);
 
 // ---------- screens ----------
 
@@ -59,7 +59,7 @@ export function home(coins, ring, notice) {
     text: parts.join('\n\n'),
     rows: [
       ...(ring ? [[[ring.sentAt ? '🔕 Stop ringing' : '🔕 Cancel the test', 'quiet', RED]]] : []),
-      ...coins.map(({ coin }) => [[`${light(coin)} ${nameOf(coin)}`, `c:${coin.id}`], switchFor(coin)]),
+      ...coins.map(({ coin }) => [[`${light(coin)} ${nameOf(coin)}`, `c:${coin.id}`], switchFor(coin, ':home')]),
       [['➕ Add coin', 'add', BLUE], ['🔄 Refresh', 'home']],
       [['🔔 Test alarm', 'test'], on > 1 ? ['🔴 All off', 'alloff'] : ['❓ Help', 'help']],
     ],
