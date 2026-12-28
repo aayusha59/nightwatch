@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import { Ascii, MotionButton } from "@/components/ascii"
 import { Demo } from "@/components/demo"
 import { Header } from "@/components/header"
-import { Logo } from "@/components/logo"
 import { Telegram } from "@/components/telegram"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
@@ -16,7 +15,7 @@ const FACTS = [
 ]
 
 const STEPS = [
-  { title: "Paste a coin", text: "Send the bot a coin's address. It finds the chain and the pool where the coin trades.", message: "0x4a1c...9e07" },
+  { title: "Paste a coin", text: "Send the bot a coin's address. It finds the chain and the pool where the coin trades.", message: "0x020b...18b4" },
   { title: "Pick a market cap", text: "Tap a target, or type one. Add hours if you want the alarm to expire.", message: "75m 8h" },
   { title: "Go to sleep", text: "At your number, the bot's alert starts a shortcut on your iPhone, and the Clock app rings.", message: "MCAP HIT" },
 ]
@@ -136,11 +135,11 @@ export default function Home() {
           <ol className="grid gap-4 lg:grid-cols-3">
             {STEPS.map(({ title, text, message }, i) => (
               <li key={title} className={"relative flex flex-col border border-foreground/25 p-8 pb-10 lg:p-10 lg:pb-12"}>
-                <span className={cn("text-4xl tracking-[-0.03em]", i === 2 ? "text-alarm" : "text-petal")}>{i + 1}</span>
+                <span className={cn("text-4xl tracking-[-0.03em]", i === 2 ? "text-alarm" : "text-watch")}>{i + 1}</span>
                 <h3 className="mt-8 text-3xl tracking-[-0.03em] lg:text-4xl">{title}</h3>
                 <p className="mb-8 mt-4 leading-relaxed text-muted-foreground">{text}</p>
-                <p className={cn("mt-auto self-start rounded-2xl px-4 py-2 font-medium text-white", i === 2 ? "rounded-bl-md bg-[#182533]" : "rounded-br-md bg-[#2b5278]")}>{message}</p>
-                <span aria-hidden className={cn("absolute inset-x-0 bottom-0 h-1", i === 2 ? "bg-alarm" : "bg-petal")} />
+                <p className={cn("mt-auto self-start rounded-2xl px-4 py-2 font-medium", i === 2 ? "rounded-bl-md bg-muted" : "rounded-br-md bg-foreground text-background")}>{message}</p>
+                <span aria-hidden className={cn("absolute inset-x-0 bottom-0 h-1", i === 2 ? "bg-alarm" : "bg-watch")} />
               </li>
             ))}
           </ol>
@@ -161,7 +160,7 @@ export default function Home() {
             </div>
             <div className="order-1 lg:order-none">
               <h3 className="text-2xl tracking-[-0.02em]">This copy works</h3>
-              <p className="mt-3 max-w-[36ch] leading-relaxed text-muted-foreground">Open OWL and change its target, or turn MOTH on. The real bot has the same buttons.</p>
+              <p className="mt-3 max-w-[36ch] leading-relaxed text-muted-foreground">Open $CASHCAT and change its target, or turn $MIHAO on. The prices are examples. The real bot has the same buttons.</p>
             </div>
           </div>
         </section>
@@ -276,7 +275,7 @@ export default function Home() {
       <footer>
         <Ascii scene="dawn" className="h-[260px] sm:h-[340px] lg:h-[440px]" />
         <div className="container flex flex-col items-start justify-between gap-6 pb-12 pt-6 lg:flex-row lg:items-center">
-          <Logo />
+          <p className="text-xl tracking-[-0.02em]">Nightwatch</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-7 text-muted-foreground">
             {[...SECTIONS, { href: REPO, label: "GitHub" }].map(({ href, label }) => (
               <a key={href} href={href} className="rounded py-3 text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">{label}</a>

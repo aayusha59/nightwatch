@@ -8,7 +8,14 @@ import { plane } from "./plane"
 import { pool } from "./pool"
 import { sleeper } from "./sleeper"
 
-/** `from` is the second each scene opens on. It's also the picture people see when they ask for less motion. */
+/** `from` is the second a scene opens on. It's also the picture people see when they ask for less motion. */
+export type Drawing = {
+  draw: Scene
+  from: number
+  /** Smaller characters on phones, for a scene with writing in it. */
+  fine?: boolean
+}
+
 export const SCENES = {
   city: { draw: city(false), from: 3 },
   dawn: { draw: city(true), from: 2 },
@@ -19,4 +26,4 @@ export const SCENES = {
   owl: { draw: owl, from: 1 },
   lighthouse: { draw: lighthouse, from: 4.2 },
   sleeper: { draw: sleeper, from: 2.3 },
-} satisfies Record<string, { draw: Scene; from: number }>
+} satisfies Record<string, Drawing>

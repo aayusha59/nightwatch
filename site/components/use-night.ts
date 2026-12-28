@@ -1,18 +1,15 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { hitAt, MORNING } from "@/lib/night"
-
-type Phase = "watching" | "ringing" | "awake"
-export type Night = { phase: Phase; step: number; target: number }
+import { hitAt, MORNING, type Night } from "@/lib/night"
 
 export function useNight() {
-  const [night, setNight] = useState<Night>({ phase: "watching", step: 0, target: 5 })
+  const [night, setNight] = useState<Night>({ phase: "watching", step: 0, target: 75 })
   const frame = useRef(0)
 
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
-  const glide = useCallback((from: number, to: number, during: Phase, after: Phase) => {
+  const glide = useCallback((from: number, to: number, during: Night["phase"], after: Night["phase"]) => {
     cancelAnimationFrame(frame.current)
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setNight((n) => ({ ...n, step: to, phase: after }))
     const began = performance.now(), length = 600 + (to - from) * 100

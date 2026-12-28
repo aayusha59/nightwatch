@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react"
 import { Pause, Play } from "lucide-react"
-import { SCENES } from "@/lib/ascii"
+import { SCENES, type Drawing } from "@/lib/ascii"
 import { createGrid, RAMP, type Grid, type Pointer } from "@/lib/ascii/grid"
 import { cn } from "@/lib/utils"
 
-const CELL = { w: 6, h: 10 }
+const CELL = { w: 6, h: 10 }, FINE = { w: 4, h: 7 }
 const FONT = 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace'
 const PER_SECOND = 14
 const SHADES = 24
@@ -24,7 +24,7 @@ function listen(listener: () => void) {
 }
 
 /** Draws a scene into the box, and keeps it moving while it's on screen. */
-function start(box: HTMLElement, canvas: HTMLCanvasElement, { draw, from }: (typeof SCENES)[keyof typeof SCENES]) {
+function start(box: HTMLElement, canvas: HTMLCanvasElement, { draw, from, fine }: Drawing) {
   const ctx = canvas.getContext("2d")!
   /** One character in screen pixels. They're whole, so clearing one never leaves a trace of it. */
   const cell = { w: 0, h: 0 }
@@ -40,7 +40,7 @@ function start(box: HTMLElement, canvas: HTMLCanvasElement, { draw, from }: (typ
     char.fill(0)
     paint(t, pointer)
     const style = getComputedStyle(canvas)
-    const colors = ["--foreground", "--petal", "--alarm"].map((name) => `hsl(${style.getPropertyValue(name)})`)
+    const colors = ["--foreground", "--watch", "--alarm"].map((name) => `hsl(${style.getPropertyValue(name)})`)
     if (inks !== colors.join()) {
       inks = colors.join()
       ctx.clearRect(0, 0, canvas.width, canvas.height)
@@ -68,8 +68,9 @@ function start(box: HTMLElement, canvas: HTMLCanvasElement, { draw, from }: (typ
     if (!clientWidth || !clientHeight) return
     stale = false
     const ratio = Math.min(devicePixelRatio, 2)
-    cell.w = Math.round(CELL.w * ratio)
-    cell.h = Math.round(CELL.h * ratio)
+    const { w, h } = fine && clientWidth < 500 ? FINE : CELL
+    cell.w = Math.round(w * ratio)
+    cell.h = Math.round(h * ratio)
     grid = createGrid(clientWidth, clientHeight, cell.w / ratio, cell.h / ratio)
     canvas.width = grid.cols * cell.w
     canvas.height = grid.rows * cell.h
@@ -119,20 +120,31 @@ function start(box: HTMLElement, canvas: HTMLCanvasElement, { draw, from }: (typ
   addEventListener("pointermove", follow)
   document.documentElement.addEventListener("pointerleave", forget)
   const ignore = listen(update)
-  return () => {
-    cancelAnimationFrame(frame)
-    size.disconnect()
-    sight.disconnect()
-    removeEventListener("pointermove", follow)
-    document.documentElement.removeEventListener("pointerleave", forget)
-    ignore()
+  return {
+    redraw: () => near && render(),
+    stop() {
+      cancelAnimationFrame(frame)
+      size.disconnect()
+      sight.disconnect()
+      removeEventListener("pointermove", follow)
+      document.documentElement.removeEventListener("pointerleave", forget)
+      ignore()
+    },
   }
 }
 
-/** A picture made of characters. It's decoration, so screen readers skip it. */
-export function Ascii({ scene, className }: { scene: keyof typeof SCENES; className?: string }) {
+/**
+ * A picture made of characters. It's decoration, so screen readers skip it.
+ * A change in `live` redraws it right away, even while the pictures are paused.
+ */
+export function Ascii({ scene, live, className }: { scene: keyof typeof SCENES | Drawing; live?: unknown; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  useEffect(() => start(canvas.current!.parentElement!, canvas.current!, SCENES[scene]), [scene])
+  const picture = useRef<ReturnType<typeof start>>(null)
+  useEffect(() => {
+    picture.current = start(canvas.current!.parentElement!, canvas.current!, typeof scene === "string" ? SCENES[scene] : scene)
+    return picture.current.stop
+  }, [scene])
+  useEffect(() => void picture.current?.redraw(), [live])
   return (
     <div aria-hidden className={cn("pointer-events-none relative overflow-hidden", className)}>
       <canvas ref={canvas} className="absolute left-0 top-0 max-w-none opacity-0 transition-opacity duration-700" />

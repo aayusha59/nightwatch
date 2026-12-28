@@ -1,13 +1,17 @@
 // One example night, from 11:50 PM to 7:00 AM. Each step is ten minutes, each value a market cap in millions.
 const CAPS = [
-  3.32, 3.3, 3.35, 3.41, 3.38, 3.36, 3.44, 3.52, 3.49, 3.47, 3.55, 3.61, 3.58, 3.66, 3.74, 3.71, 3.79, 3.92, 3.88, 3.97, 4.11, 4.06,
-  4.19, 4.33, 4.41, 4.58, 4.86, 5.22, 5.61, 5.93, 6.12, 6.04, 5.82, 5.55, 5.31, 5.02, 4.83, 4.71, 4.66, 4.52, 4.47, 4.41, 4.38, 4.36,
+  49.8, 49.5, 50.25, 51.15, 50.7, 50.4, 51.6, 52.8, 52.35, 52.05, 53.25, 54.15, 53.7, 54.9, 56.1,
+  55.65, 56.85, 58.8, 58.2, 59.55, 61.65, 60.9, 62.85, 64.95, 66.15, 68.7, 72.9, 78.3, 84.15, 88.95,
+  91.8, 90.6, 87.3, 83.25, 79.65, 75.3, 72.45, 70.65, 69.9, 67.8, 67.05, 66.15, 65.7, 65.4,
 ]
-const FLOOR = 2.8, CEILING = 6.5
+/** What the demo shows: the moment of the night, and the target. */
+export type Night = { phase: "watching" | "ringing" | "awake"; step: number; target: number }
+
+const FLOOR = 42, CEILING = 97.5
 
 export const MORNING = CAPS.length - 1
-export const LOWEST = 3.6
-export const HIGHEST = 6
+export const LOWEST = 54
+export const HIGHEST = 90
 
 export function capAt(step: number) {
   const at = Math.min(Math.floor(step), MORNING - 1)
@@ -27,9 +31,5 @@ export function clockAt(step: number) {
 
 export const millions = (cap: number) => `$${Number(cap.toFixed(2))}M`
 
-/** Chart positions, in percent from the left and from the top. */
-export const across = (step: number) => (step / MORNING) * 100
+/** How far down the chart a market cap sits, in percent. */
 export const down = (cap: number) => ((CEILING - cap) / (CEILING - FLOOR)) * 100
-
-const point = (step: number) => `${across(step).toFixed(2)} ${down(capAt(step)).toFixed(2)}`
-export const lineTo = (step: number) => `M${[...CAPS.keys()].filter((at) => at < step).map(point).concat(point(step)).join("L")}`

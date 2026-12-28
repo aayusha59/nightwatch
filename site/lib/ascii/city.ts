@@ -104,10 +104,10 @@ export const city = (dawn: boolean): Scene => (g) => {
 
     if (!dawn) {
       // The target. The price is about to reach it.
-      const from = Math.round(g.cols * (wide ? 0.54 : 0.08)), label = "$5M"
+      const from = Math.round(g.cols * (wide ? 0.54 : 0.08)), label = "$75M"
       for (let col = from; col < g.cols; col++) {
         const at = goal * g.cols + col, behind = g.tone[at] === ACCENT && g.light[at] > 0.25
-        if (col < from + 4) put(g, col, goal, col < from + 3 ? 1 : 0, ALARM, label[col - from] ?? "")
+        if (col <= from + label.length) put(g, col, goal, col < from + label.length ? 1 : 0, ALARM, label[col - from] ?? "")
         else if (!behind) put(g, col, goal, 1, ALARM, "━")
       }
       perch(g, top.col + (top.width >> 1), rowOf(top.top), t)

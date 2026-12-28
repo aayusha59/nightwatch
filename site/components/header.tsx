@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react"
 import { Menu, X } from "lucide-react"
-import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { REPO, SECTIONS } from "@/lib/links"
 import { cn } from "@/lib/utils"
@@ -41,8 +40,8 @@ export function Header() {
           scrolled && !open ? "h-14 max-w-[1200px] border-white/10 bg-background/85 px-4 backdrop-blur-xl lg:px-6" : "h-20 border-transparent px-[clamp(1.5rem,4vw,3rem)]",
         )}
       >
-        <a href="#top" className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)}>
-          <Logo />
+        <a href="#top" className="rounded-lg text-xl tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)}>
+          Nightwatch
         </a>
         <nav aria-label="Page" className="hidden items-center gap-9 lg:flex">
           {SECTIONS.map(({ href, label }) => (

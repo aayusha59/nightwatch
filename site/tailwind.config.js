@@ -13,14 +13,14 @@ module.exports = {
         soft: "hsl(var(--soft))",
         muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
         primary: { DEFAULT: "hsl(var(--primary))", foreground: "hsl(var(--primary-foreground))" },
-        petal: "hsl(var(--petal))",
+        watch: "hsl(var(--watch))",
         // Only for the target and the moment the alarm rings.
         alarm: "hsl(var(--alarm))",
       },
       keyframes: {
         "accordion-down": { from: { height: 0 }, to: { height: "var(--radix-accordion-content-height)" } },
         "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: 0 } },
-        shake: { "0%, 100%": { transform: "rotate(-1.1deg)" }, "50%": { transform: "rotate(1.1deg)" } },
+        shake: { "0%, 100%": { transform: "translateX(-2px)" }, "50%": { transform: "translateX(2px)" } },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
