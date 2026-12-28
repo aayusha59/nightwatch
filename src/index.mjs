@@ -85,17 +85,6 @@ async function checkFeed(env) {
 //   focus: id of the coin whose screen is open, so a typed number goes to it
 const empty = () => ({ coins: [], ring: null, focus: null, nextId: 1 });
 
-// The first version watched one Solana coin. This carries its alarm over.
-function fromOneCoin(old) {
-  const state = empty(), saved = old?.phase === 'ringing' ? old.next : old;
-  if (saved?.coin) {
-    const { target, expires } = saved;
-    state.coins.push({ id: state.nextId++, chain: 'solana', address: saved.coin, symbol: null, pool: null, foundAt: 0, target: target?.usd ?? null, alarm: target ? { above: target.above, ...(expires && { expires }) } : null });
-  }
-  if (old?.phase === 'ringing' && old.sentAt) state.ring = { lines: [old.reason], tries: old.tries, sentAt: old.sentAt, due: 0 };
-  return state;
-}
-
 export class Watcher extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -110,12 +99,7 @@ export class Watcher extends DurableObject {
     this.lost = new Map(); // coin id → when the user was told that its price is gone
     this.started = Date.now();
     this.nextPoll = 0;
-    ctx.blockConcurrencyWhile(async () => {
-      this.state = await ctx.storage.get('coins');
-      if (this.state) return;
-      this.state = fromOneCoin(await ctx.storage.get('state'));
-      await this.save();
-    });
+    ctx.blockConcurrencyWhile(async () => { this.state = (await ctx.storage.get('coins')) ?? empty(); });
   }
 
   telegram(method, body) { return telegram(this.env, method, body); }
