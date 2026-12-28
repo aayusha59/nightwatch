@@ -12,7 +12,7 @@ export function Header() {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    const check = () => setScrolled(scrollY > 10)
+    const check = () => setScrolled(scrollY > 24)
     check()
     addEventListener("scroll", check, { passive: true })
     return () => removeEventListener("scroll", check)
@@ -20,41 +20,64 @@ export function Header() {
 
   useEffect(() => {
     if (!open) return
-    const close = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false)
-    addEventListener("keydown", close)
-    return () => removeEventListener("keydown", close)
+    const wide = matchMedia("(min-width: 1024px)")
+    const shut = () => setOpen(false)
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && shut()
+    document.documentElement.style.overflow = "hidden"
+    addEventListener("keydown", onKey)
+    wide.addEventListener("change", shut)
+    return () => {
+      document.documentElement.style.overflow = ""
+      removeEventListener("keydown", onKey)
+      wide.removeEventListener("change", shut)
+    }
   }, [open])
 
   return (
-    <header className={cn("fixed inset-x-0 top-0 z-50 border-b border-transparent transition-colors duration-300", (scrolled || open) && "border-border bg-background/90 backdrop-blur-lg")}>
-      <div className="container flex h-[72px] items-center justify-between gap-4">
-        <a href="#top" className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)}>
+    <header className={cn("fixed inset-x-0 top-0 z-50 transition-[padding] duration-500", scrolled && !open && "px-3 pt-3 lg:px-6 lg:pt-4")}>
+      <div
+        className={cn(
+          "relative z-10 mx-auto flex max-w-[1400px] items-center justify-between gap-4 rounded-2xl border transition-all duration-500",
+          scrolled && !open ? "h-14 max-w-[1200px] border-white/10 bg-black/85 px-4 backdrop-blur-xl lg:px-6" : "h-20 border-transparent px-[clamp(1.5rem,4vw,3rem)]",
+        )}
+      >
+        <a href="#top" className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)}>
           <Logo />
         </a>
-        <nav aria-label="Page" className="hidden rounded-full border bg-card/70 p-1 lg:flex">
+        <nav aria-label="Page" className="hidden items-center gap-9 lg:flex">
           {SECTIONS.map(({ href, label }) => (
-            <a key={href} href={href} className="rounded-full px-4 py-2 text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <a key={href} href={href} className="rounded py-2 text-sm text-white/70 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-ring">
               {label}
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <Button asChild className="hidden sm:inline-flex">
-            <a href={REPO}>View the code</a>
-          </Button>
-          <Button variant="outline" size="icon" className="lg:hidden" aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? "Close the menu" : "Open the menu"} onClick={() => setOpen(!open)}>
-            {open ? <X /> : <Menu />}
-          </Button>
-        </div>
+        <Button asChild size="sm" className="hidden lg:inline-flex">
+          <a href={REPO}>View the code</a>
+        </Button>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          aria-label={open ? "Close the menu" : "Open the menu"}
+          onClick={() => setOpen(!open)}
+          className="-mr-2.5 flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+        >
+          {open ? <X className="size-6" /> : <Menu className="size-6" />}
+        </button>
       </div>
       {open && (
-        <nav id="mobile-menu" aria-label="Page" className="container pb-5 lg:hidden">
-          {[...SECTIONS, { href: REPO, label: "View the code" }].map(({ href, label }) => (
-            <a key={href} href={href} onClick={() => setOpen(false)} className="block border-t py-4 text-lg font-medium">
-              {label}
-            </a>
-          ))}
-        </nav>
+        <div id="mobile-menu" className="fixed inset-0 flex flex-col justify-between overflow-y-auto bg-black px-6 pb-8 pt-28 lg:hidden">
+          <nav aria-label="Page">
+            {SECTIONS.map(({ href, label }) => (
+              <a key={href} href={href} onClick={() => setOpen(false)} className="block py-3 text-4xl tracking-[-0.03em]">
+                {label}
+              </a>
+            ))}
+          </nav>
+          <Button asChild size="lg" className="mt-8">
+            <a href={REPO}>View the code</a>
+          </Button>
+        </div>
       )}
     </header>
   )

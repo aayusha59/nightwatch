@@ -1,23 +1,59 @@
 import type { ReactNode } from "react"
+import Image from "next/image"
+import { Demo } from "@/components/demo"
 import { Header } from "@/components/header"
-import { Hero } from "@/components/hero"
+import { HeroVideo } from "@/components/hero-video"
 import { Logo } from "@/components/logo"
 import { Telegram } from "@/components/telegram"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
-import { FeatureCard } from "@/components/ui/feature-card"
+import bridge from "@/images/bridge.webp"
+import eye from "@/images/eye.webp"
+import garden from "@/images/garden.webp"
+import hands from "@/images/hands.webp"
+import hill from "@/images/hill.webp"
+import stairs from "@/images/stairs.webp"
+import tree from "@/images/tree.webp"
+import world from "@/images/world.webp"
 import { REPO, SECTIONS, SETUP } from "@/lib/links"
 import { cn } from "@/lib/utils"
 
-const CHAINS = ["Solana", "Ethereum", "Base", "BNB Chain", "Robinhood Chain", "HyperEVM"]
-
-// Typical seconds from a trade's block to the bot, from test/live.mjs on December 28, 2026.
-const DELAYS: [string, number][] = [["Base", 0.3], ["BNB Chain", 0.7], ["Robinhood Chain", 0.9]]
+const FACTS = [
+  ["6", "chains, Solana and EVM"],
+  ["10", "coins at once"],
+  ["0.3 s", "to see a trade on Base"],
+]
 
 const STEPS = [
   { title: "Paste a coin", text: "Send the bot a coin's address. It finds the chain and the pool where the coin trades.", message: "0x4a1c...9e07" },
   { title: "Pick a market cap", text: "Tap a target, or type one. Add hours if you want the alarm to expire.", message: "75m 8h" },
   { title: "Go to sleep", text: "At your number, the bot's alert starts a shortcut on your iPhone, and the Clock app rings.", message: "MCAP HIT" },
+]
+
+// Typical seconds from a trade's block to the bot, from test/live.mjs on December 28, 2026.
+const DELAYS = [["0.3 s", "Base"], ["0.7 s", "BNB Chain"], ["0.9 s", "Robinhood Chain"]]
+
+const CHAINS = [
+  ["Solana", "pump.fun, PumpSwap, Raydium and Orca"],
+  ["Ethereum", "Uniswap V2, V3 and V4"],
+  ["Base", "Uniswap, Aerodrome and PancakeSwap"],
+  ["BNB Chain", "PancakeSwap and Uniswap"],
+  ["Robinhood Chain", "Uniswap and the exchanges that copy it"],
+  ["HyperEVM", "HyperSwap, Project X, KittenSwap and more"],
+]
+
+const WATCH = [
+  ["Two live connections", "If one to a chain drops, the other keeps listening. Every pool is also read again every 10 seconds."],
+  ["Rings both ways", "A target above the price rings on the way up. A target below it rings on the way down."],
+  ["Tries again", "If your phone hasn't confirmed the ring, the alert repeats every 30 seconds for up to 30 minutes."],
+  ["Expires when you say", "Only care about tonight? The alarm turns itself off after 1 to 48 hours."],
+]
+
+const PARTS = [
+  ["Cloudflare", "Runs the bot, so your PC can stay off."],
+  ["Helius", "Sends the live Solana trades."],
+  ["Telegram", "Holds the menu and carries the alert."],
+  ["iPhone on iOS 27", "A shortcut starts the ring in the Clock app."],
 ]
 
 const QUESTIONS = [
@@ -27,7 +63,7 @@ const QUESTIONS = [
   },
   {
     question: "Which coins can it watch?",
-    answer: "Any coin on the six chains that trades in a pool the bot can read, such as pump.fun, Raydium, Uniswap, Aerodrome or PancakeSwap. You can watch up to 10 at once. It refuses pools that hold less than $1,000, because prices there aren't reliable.",
+    answer: "Any coin on the six chains that trades in a pool the bot can read. It refuses pools that hold less than $1,000, because prices there aren't reliable. Coins still on pump.fun's own curve are the exception.",
   },
   {
     question: "How fast is it?",
@@ -38,113 +74,184 @@ const QUESTIONS = [
     answer: "No. It only reads public prices from the chain. You never connect a wallet, and it can't trade.",
   },
   {
-    question: "What do I need to run it?",
-    answer: "An iPhone on iOS 27 with Telegram, a free Cloudflare account and a free Helius account. You use a PC once, for setup. After that it runs on Cloudflare and the PC can stay off.",
+    question: "What does it cost?",
+    answer: "Nothing. The bot runs on a free Cloudflare account, and Solana prices come through a free Helius account. You use a PC once, for setup.",
   },
 ]
 
-function Heading({ children, className }: { children: ReactNode; className?: string }) {
-  return <h2 className={cn("text-4xl font-semibold leading-[1.08] tracking-[-0.015em] md:text-5xl", className)}>{children}</h2>
+function Heading({ children, soft, className }: { children: ReactNode; soft?: ReactNode; className?: string }) {
+  return (
+    <h2 className={cn("text-[clamp(2.75rem,7.4vw,6.75rem)] leading-[0.95] tracking-[-0.045em]", className)}>
+      {children}
+      {soft && <span className="block text-soft">{soft}</span>}
+    </h2>
+  )
 }
+
+const Lead = ({ children, className }: { children: ReactNode; className?: string }) => <p className={cn("max-w-[46ch] text-lg leading-relaxed text-muted-foreground lg:text-xl lg:leading-relaxed", className)}>{children}</p>
 
 export default function Home() {
   return (
     <>
       <Header />
       <main>
-        <Hero />
-
-        <section id="telegram" className="border-t bg-card/70">
-          <div className="container grid items-center gap-12 py-20 md:py-28 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-20">
-            <div>
-              <Heading className="max-w-[13ch]">You run it from a Telegram chat</Heading>
-              <p className="mt-6 max-w-[50ch] text-lg leading-relaxed text-muted-foreground">
-                There&apos;s no app to install and no wallet to connect. Every coin shows its market cap, its target and whether its alarm is on, and one tap changes it.
-              </p>
-              <p className="mt-6 max-w-[50ch] text-lg leading-relaxed">This copy of the menu works. Open OWL and change its target.</p>
+        <section id="top" className="relative flex min-h-svh flex-col overflow-hidden">
+          <HeroVideo />
+          <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-r from-black/80 via-black/40 to-transparent md:block" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black from-30% via-black/75 via-55% to-black/10 to-80% md:from-0% md:via-transparent md:via-50% md:to-black/30 md:to-100%" />
+          <div className="container relative flex flex-1 flex-col justify-end pb-12 pt-32 md:justify-center">
+            <h1 className="text-[clamp(2.9rem,7.4vw,6.75rem)] leading-[0.95] tracking-[-0.045em]">
+              Set your alarm <span className="block">for a market cap</span>
+            </h1>
+            <p className="mt-7 max-w-[44ch] text-lg leading-relaxed text-white/75 lg:text-xl lg:leading-relaxed">
+              Nightwatch follows your coins while you sleep. When one hits your number, your iPhone&apos;s native alarm goes off.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Button size="lg" asChild>
+                <a href="#demo">Watch it ring</a>
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <a href="#setup">Set it up</a>
+              </Button>
             </div>
-            <div className="flex justify-center lg:justify-end">
+          </div>
+          <dl className="container relative flex gap-8 pb-10 pr-20 sm:gap-14 lg:gap-20 lg:pb-12">
+            {FACTS.map(([value, label]) => (
+              <div key={label} className="flex flex-col-reverse justify-end gap-1.5">
+                <dt className="max-w-[16ch] text-sm leading-snug text-white/70 sm:max-w-none">{label}</dt>
+                <dd className="whitespace-nowrap text-3xl tracking-[-0.03em] lg:text-4xl">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="container py-24 lg:py-32">
+          <div className="mb-14 grid items-end gap-8 lg:mb-24 lg:grid-cols-12">
+            <Heading soft="Watch it ring." className="lg:col-span-8">Drag the line.</Heading>
+            <Lead className="lg:col-span-4 lg:pb-3">Your target works like a limit order. The phone rings where the price crosses it.</Lead>
+          </div>
+          <Demo />
+        </section>
+
+        <section id="how-it-works" className="container pt-12 lg:pt-20">
+          <div className="grid items-end gap-6 lg:grid-cols-2">
+            <h2 className="text-[clamp(3.5rem,8.4vw,7.75rem)] leading-[0.9] tracking-[-0.045em] lg:pb-28">
+              <span className="block">Paste.</span>
+              <span className="block text-foreground/60">Pick.</span>
+              <span className="block text-foreground/35">Sleep.</span>
+            </h2>
+            <Image src={tree} alt="" sizes="(min-width: 1024px) 45vw, 90vw" className="mx-auto h-[340px] w-full object-contain object-bottom sm:h-[460px] lg:h-[620px]" />
+          </div>
+          <ol className="grid gap-4 lg:grid-cols-3">
+            {STEPS.map(({ title, text, message }, i) => (
+              <li key={title} className={"relative flex flex-col border border-foreground/25 p-8 pb-10 lg:p-10 lg:pb-12"}>
+                <span className={cn("text-4xl tracking-[-0.03em]", i === 2 ? "text-alarm" : "text-petal")}>{i + 1}</span>
+                <h3 className="mt-8 text-3xl tracking-[-0.03em] lg:text-4xl">{title}</h3>
+                <p className="mb-8 mt-4 leading-relaxed text-muted-foreground">{text}</p>
+                <p className={cn("mt-auto self-start rounded-2xl px-4 py-2 font-medium text-white", i === 2 ? "rounded-bl-md bg-[#182533]" : "rounded-br-md bg-[#2b5278]")}>{message}</p>
+                <span aria-hidden className={cn("absolute inset-x-0 bottom-0 h-1", i === 2 ? "bg-alarm" : "bg-petal")} />
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="telegram" className="overflow-hidden pt-28 lg:pt-44">
+          <div className="container">
+            <Heading soft="Hear it on your iPhone." className="text-center">Set it in Telegram.</Heading>
+          </div>
+          <Image src={hands} alt="" sizes="(min-width: 768px) 100vw, 170vw" className="relative left-1/2 w-[170%] max-w-none -translate-x-1/2 sm:w-full" />
+          <div className="container relative -mt-[34%] grid items-center gap-x-12 gap-y-10 sm:-mt-[15%] lg:grid-cols-[1fr_420px_1fr]">
+            <div className="order-2 lg:order-none">
+              <h3 className="text-2xl tracking-[-0.02em]">One tap changes it</h3>
+              <p className="mt-3 max-w-[36ch] leading-relaxed text-muted-foreground">There&apos;s no app to install. Each coin shows its market cap, its target and whether its alarm is on.</p>
+            </div>
+            <div className="flex justify-center">
               <Telegram />
             </div>
-          </div>
-        </section>
-
-        <section id="features" className="border-t bg-background">
-          <div className="container py-20 md:py-28">
-            <Heading className="max-w-[17ch]">It reads the trades, not a price website</Heading>
-            <div className="mt-12 grid gap-4 md:mt-16 lg:grid-cols-6">
-              <FeatureCard className="lg:col-span-4" title="Prices come from the coin's own pool" description="The bot holds two live connections to each chain you use, and reads every pool again every 10 seconds in case both miss something.">
-                <dl className="space-y-3">
-                  {DELAYS.map(([chain, seconds]) => (
-                    <div key={chain} className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[9rem_1fr]">
-                      <dt className="text-muted-foreground">{chain}</dt>
-                      <dd className="flex items-center gap-3 text-lg font-semibold">
-                        <span aria-hidden className="h-9 rounded-lg bg-primary" style={{ width: `${seconds * 80}%` }} />
-                        {seconds} s
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="mt-5 text-sm text-muted-foreground">Typical time from a trade&apos;s block to the bot, measured on December 28, 2026.</p>
-              </FeatureCard>
-              <FeatureCard className="lg:col-span-2" title="Six chains" description="Up to 10 coins at once, on any mix of them.">
-                <ul className="divide-y text-lg font-medium">
-                  {CHAINS.map((chain) => (
-                    <li key={chain} className="py-2.5 first:pt-0 last:pb-0">{chain}</li>
-                  ))}
-                </ul>
-              </FeatureCard>
-              <FeatureCard className="lg:col-span-2" title="Rings both ways" description="A target above the price rings on the way up. A target below it rings on the way down.">
-                <svg viewBox="0 0 240 84" aria-hidden className="w-full" fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M0 22H112M128 66H240" strokeDasharray="5 6" className="stroke-alarm" />
-                  <path d="M2 74 18 66 32 70 50 52 64 56 84 34 98 22" className="stroke-primary" />
-                  <path d="M130 14 146 20 160 14 178 36 192 32 212 54 226 66" className="stroke-primary" />
-                  <circle cx="98" cy="22" r="5" className="fill-alarm" />
-                  <circle cx="226" cy="66" r="5" className="fill-alarm" />
-                </svg>
-              </FeatureCard>
-              <FeatureCard className="lg:col-span-2" title="Expires when you say" description="Only care about tonight? The alarm turns itself off after the hours you pick.">
-                <ul className="grid grid-cols-3 gap-2 text-center font-semibold">
-                  {[1, 4, 8, 12, 24, 48].map((hours) => (
-                    <li key={hours} className={cn("rounded-lg bg-muted py-2", hours === 8 && "bg-primary text-primary-foreground")}>{hours}h</li>
-                  ))}
-                </ul>
-              </FeatureCard>
-              <FeatureCard className="lg:col-span-2" title="Tries again" description="If your phone hasn't confirmed the ring, the alert repeats every 30 seconds for up to 30 minutes.">
-                <div aria-hidden className="flex items-center gap-3">
-                  {[0, 1, 2].map((at) => (
-                    <span key={at} className="flex flex-1 items-center gap-3">
-                      <span className={cn("size-3.5 shrink-0 rounded-full border-2", at === 2 ? "border-alarm bg-alarm" : "border-muted-foreground/60")} />
-                      {at < 2 && <span className="flex-1 border-t-2 border-dashed" />}
-                      {at === 2 && <span className="whitespace-nowrap font-semibold">Phone rang</span>}
-                    </span>
-                  ))}
-                </div>
-              </FeatureCard>
+            <div className="order-1 lg:order-none">
+              <h3 className="text-2xl tracking-[-0.02em]">This copy works</h3>
+              <p className="mt-3 max-w-[36ch] leading-relaxed text-muted-foreground">Open OWL and change its target, or turn MOTH on. The real bot has the same buttons.</p>
             </div>
           </div>
         </section>
 
-        <section id="how-it-works" className="relative overflow-hidden border-t bg-card/70">
-          <div className="container py-20 md:py-28">
-            <Heading className="max-w-[16ch]">Two messages, then bed</Heading>
-            <ol className="mt-12 grid gap-12 md:mt-16 md:grid-cols-3 md:gap-0">
-              {STEPS.map(({ title, text, message }, i) => (
-                <li key={title} className="relative md:pr-10">
-                  {i < 2 && <span aria-hidden className="absolute left-14 right-0 top-7 hidden border-t-2 md:block" />}
-                  <span className={cn("relative flex size-14 items-center justify-center rounded-full text-xl font-semibold", i === 2 ? "bg-alarm text-alarm-foreground" : "bg-primary text-primary-foreground")}>{i + 1}</span>
-                  <p className={cn("mt-7 inline-block rounded-2xl px-4 py-2 font-medium", i === 2 ? "rounded-bl-md bg-[#182533]" : "rounded-br-md bg-[#2b5278]")}>{message}</p>
-                  <h3 className="mt-5 text-2xl font-semibold">{title}</h3>
-                  <p className="mt-2 max-w-[38ch] leading-relaxed text-muted-foreground">{text}</p>
-                </li>
+        <section id="speed" className="container pt-28 lg:pt-44">
+          <Heading soft="not a price website.">It reads the trades,</Heading>
+          <Image src={garden} alt="" sizes="(min-width: 1400px) 1304px, 100vw" className="mt-6 h-[220px] w-full object-cover sm:h-auto" />
+          <dl className="grid gap-4 sm:grid-cols-3 lg:gap-6">
+            {DELAYS.map(([delay, chain]) => (
+              <div key={chain} className="flex flex-col-reverse justify-end border p-8 lg:p-10">
+                <dt className="mt-3 text-lg text-muted-foreground">{chain}</dt>
+                <dd className="text-6xl tracking-[-0.045em] lg:text-7xl">{delay}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-6 max-w-[62ch] leading-relaxed text-muted-foreground">Typical time from a trade&apos;s block to the bot, measured on December 28, 2026. Prices come straight from the coin&apos;s own pool.</p>
+        </section>
+
+        <section id="chains" className="container pt-28 lg:pt-44">
+          <div className="grid items-center gap-8 lg:grid-cols-[auto_1fr] lg:gap-16">
+            <Image src={world} alt="" sizes="(min-width: 1024px) 340px, 240px" className="w-56 lg:w-[340px]" />
+            <div>
+              <Heading soft="One night watch.">Six chains.</Heading>
+              <Lead className="mt-8">Watch up to 10 coins at once, on any mix of them. Paste an address and the bot works out the rest.</Lead>
+            </div>
+          </div>
+          <dl className="mt-14 grid gap-px border bg-border sm:grid-cols-2 lg:mt-20 lg:grid-cols-3">
+            {CHAINS.map(([chain, pools]) => (
+              <div key={chain} className="bg-black p-8">
+                <dt className="text-2xl tracking-[-0.02em]">{chain}</dt>
+                <dd className="mt-2 leading-relaxed text-muted-foreground">{pools}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="container pt-28 lg:pt-44">
+          <Heading soft="never trading.">Always watching,</Heading>
+          <Lead className="mt-8">It reads public prices and nothing else. There&apos;s no wallet to connect, so it can&apos;t touch your coins.</Lead>
+          <div className="mt-14 grid gap-4 lg:mt-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div className="relative flex min-h-[420px] flex-col justify-between overflow-hidden border p-8 lg:p-12">
+              <Image src={eye} alt="" sizes="(min-width: 1024px) 520px, 90vw" className="absolute -right-10 top-1/2 h-[112%] w-auto max-w-none -translate-y-1/2 [mask-image:linear-gradient(#000_74%,transparent_86%)] sm:right-0" />
+              <p className="relative">
+                <span className="block text-8xl tracking-[-0.05em]">0</span>
+                <span className="mt-3 block text-lg text-muted-foreground">wallets connected</span>
+              </p>
+            </div>
+            <dl className="grid gap-px border bg-border">
+              {WATCH.map(([title, text]) => (
+                <div key={title} className="bg-black px-8 py-6">
+                  <dt className="text-xl tracking-[-0.015em]">{title}</dt>
+                  <dd className="mt-1.5 leading-relaxed text-muted-foreground">{text}</dd>
+                </div>
               ))}
-            </ol>
+            </dl>
           </div>
         </section>
 
-        <section id="faq" className="border-t bg-background">
-          <div className="container grid gap-8 py-20 md:py-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16">
-            <Heading>Questions</Heading>
+        <section id="setup" className="relative mt-28 overflow-hidden lg:mt-44">
+          <Image src={stairs} alt="" sizes="(min-width: 1024px) 800px, 100vw" className="absolute bottom-0 right-0 h-full w-full object-cover object-right-bottom opacity-40 lg:w-auto lg:opacity-100" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black via-black/20 to-transparent lg:bg-gradient-to-r lg:via-black/60" />
+          <div className="container relative py-12 lg:py-20">
+            <Heading soft="On free accounts.">Run your own.</Heading>
+            <Lead className="mt-8 max-w-[38ch]">You use a PC once, for setup. After that the bot runs in the cloud, day and night.</Lead>
+            <dl className="mt-12 grid max-w-2xl gap-x-10 gap-y-8 sm:grid-cols-2">
+              {PARTS.map(([part, job]) => (
+                <div key={part}>
+                  <dt className="text-xl tracking-[-0.015em]">{part}</dt>
+                  <dd className="mt-1.5 max-w-[30ch] leading-relaxed text-muted-foreground">{job}</dd>
+                </div>
+              ))}
+            </dl>
+            <Button size="lg" className="mt-12" asChild>
+              <a href={SETUP}>Open the setup guide</a>
+            </Button>
+          </div>
+        </section>
+
+        <section id="faq" className="paper">
+          <div className="container grid gap-10 py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:py-32">
+            <Heading className="lg:text-7xl">Questions</Heading>
             <Accordion type="single" collapsible defaultValue={QUESTIONS[0].question} className="border-t">
               {QUESTIONS.map(({ question, answer }) => (
                 <AccordionItem key={question} value={question}>
@@ -156,31 +263,35 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="relative overflow-hidden border-t">
-          <div className="night-grid" />
-          <div className="container relative py-28 text-center md:py-40">
-            <Heading className="lg:text-6xl">Get some sleep</Heading>
-            <p className="mx-auto mt-6 max-w-[46ch] text-balance text-lg leading-relaxed text-muted-foreground">
-              Run your own copy on free accounts. The setup guide covers the bot, the iPhone shortcut and the sound settings.
-            </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Button size="lg" asChild>
-                <a href={SETUP}>Open the setup guide</a>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <a href={REPO}>View the code</a>
-              </Button>
+        <section className="container py-24 lg:py-32">
+          <div className="relative overflow-hidden border border-foreground/70 lg:min-h-[640px]">
+            <div className="relative z-10 p-8 sm:p-12 lg:max-w-[50%] lg:p-16 lg:py-28">
+              <h2 className="text-5xl leading-none tracking-[-0.04em] lg:text-7xl">Get some sleep</h2>
+              <Lead className="mt-6 max-w-[36ch]">Set a number and put the phone down. If it hits, you&apos;ll hear about it.</Lead>
+              <div className="mt-10 flex flex-wrap gap-3">
+                <Button size="lg" asChild>
+                  <a href={SETUP}>Open the setup guide</a>
+                </Button>
+                <Button size="lg" variant="outline" asChild>
+                  <a href={REPO}>View the code</a>
+                </Button>
+              </div>
             </div>
+            <Image src={bridge} alt="" sizes="(min-width: 1024px) 760px, 100vw" className="w-full lg:absolute lg:bottom-px lg:right-px lg:w-[62%]" />
           </div>
         </section>
       </main>
 
-      <footer className="border-t bg-background">
-        <div className="container flex flex-col items-start justify-between gap-6 py-10 md:flex-row md:items-center">
+      <footer>
+        <div className="relative">
+          <Image src={hill} alt="" sizes="100vw" className="h-[240px] w-full object-cover sm:h-auto" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black to-transparent to-50%" />
+        </div>
+        <div className="container flex flex-col items-start justify-between gap-6 pb-12 pt-6 lg:flex-row lg:items-center">
           <Logo />
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-7 text-sm text-muted-foreground">
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-7 text-muted-foreground">
             {[...SECTIONS, { href: REPO, label: "GitHub" }].map(({ href, label }) => (
-              <a key={href} href={href} className="py-3 transition-colors hover:text-foreground">{label}</a>
+              <a key={href} href={href} className="rounded py-3 text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">{label}</a>
             ))}
           </nav>
         </div>
