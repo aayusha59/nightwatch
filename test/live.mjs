@@ -1,4 +1,4 @@
-// The real Worker on real coins, with a fake Telegram. Usage: node test/live.mjs [solana, base, bsc, ...]
+// The real Worker on real coins on every chain at once, with a fake Telegram. Usage: node test/live.mjs
 import { EVM } from '../src/chains.mjs';
 import { realSolana, results, runBot, sleep } from './kit.mjs';
 
@@ -39,37 +39,44 @@ const cap = (text) => { const m = text.match(/Market cap <b>\$([\d.]+)([KMB]?)/)
 async function trending(index) {
   for (let i = 0; i < 5; i++) {
     const list = await fetch(`https://api.geckoterminal.com/api/v2/networks/${index}/trending_pools?page=1`, { headers: { accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null), () => null);
-    if (list) return list.data.filter((p) => +p.attributes.reserve_in_usd > 30_000).sort((a, b) => b.attributes.transactions.m5.buys - a.attributes.transactions.m5.buys).map((p) => p.relationships.base_token.data.id.split('_').pop());
+    if (list) return [...new Set(list.data.filter((p) => +p.attributes.reserve_in_usd > 30_000).sort((a, b) => b.attributes.transactions.m5.buys - a.attributes.transactions.m5.buys).map((p) => p.relationships.base_token.data.id.split('_').pop()))];
     await sleep(5000);
   }
   return [];
 }
 
-const chains = process.argv.length > 2 ? process.argv.slice(2) : ['solana', ...Object.keys(EVM)];
+const ROUNDS = 4, WINDOW_MS = 9000, STEP = 0.0007; // the bot shows four digits, so a closer target could already be passed
+const { check } = results('live');
+let failed = 0; const expect = (ok, ...rest) => { if (!ok) failed++; check(ok, ...rest); };
 const solana = await realSolana(), bot = await runBot(solana.url);
-let failed = 0;
 try {
-  await bot.start();
-  for (const chain of chains) {
-    const { check } = results(`live ${chain}`), expect = (ok, ...rest) => { if (!ok) failed++; check(ok, ...rest); };
-    const found = [];
-    for (const [name, list] of chain === 'solana' ? [['pump.fun curve coin', await busy(PROGRAMS[0])], ['PumpSwap coin', await busy(PROGRAMS[1])], ['older coin (Fartcoin)', [FARTCOIN]]] : [['busy coin', await trending(EVM[chain].index)]]) {
-      let answer = '', coin;
-      for (coin of list.slice(0, 4)) { answer = await bot.say(coin); if (/exists on/.test(answer)) answer = await bot.tap(EVM[chain].name); if (cap(answer)) break; console.log(`      ${coin.slice(0, 8)}: ${answer.split('\n')[0]}`); }
-      expect(!!cap(answer), `finds a ${name}`, cap(answer) ? answer.split('\n').slice(2, 4).join(' ') : `${list.length} coins tried`);
-      if (cap(answer)) found.push(coin);
-    }
-    // Sets a target 0.2% away until the real market touches it.
-    let hit;
-    for (let i = 0; i < 5 && !hit && found.length; i++) {
-      await bot.say(found[i % Math.min(found.length, 2)]); if (bot.screen().buttons.some((b) => b.text.includes('Edit target'))) await bot.tap('Edit target');
-      const now = cap(bot.screen().text), from = bot.sent.length; if (!now) { await sleep(3000); continue; }
-      await bot.say((now * (i % 4 < 2 ? 1.002 : 0.998)).toFixed(2)); hit = await bot.waitHit(from, 12_000);
-    }
-    expect(!!hit, 'a real trade rings the alarm', hit?.text.split('\n')[1]);
-    await bot.rang(); await bot.say('stop');
+  const sampleSolana = async () => [await busy(PROGRAMS[0]), await busy(PROGRAMS[1])]; // one after the other, because the public server allows few requests
+  const [[curves, swaps], lists] = await Promise.all([sampleSolana(), Promise.all(Object.values(EVM).map((chain, i) => sleep(i * 700).then(() => trending(chain.index)))), bot.start()]);
+  const wanted = [['Solana', 'pump.fun curve coin', curves], ['Solana', 'PumpSwap coin', swaps], ['Solana', 'older coin', [FARTCOIN]], ...Object.values(EVM).map((chain, i) => [chain.name, 'busy coin', lists[i]])], coins = [];
+  for (const [chain, kind, list] of wanted) {
+    let answer = '', coin;
+    for (coin of list.slice(0, 6)) { for (let i = 0; i < 3; i++) { answer = await bot.say(coin); if (!/busy/.test(answer)) break; await sleep(5000); } if (/exists on/.test(answer)) { try { answer = await bot.tap(chain); } catch { answer = ''; } } if (cap(answer)) break; console.log(`      ${chain}, ${coin.slice(0, 8)}: ${answer.split('\n')[0]}`); }
+    expect(!!cap(answer), `${chain}: finds a ${kind}`, cap(answer) ? answer.replace(/<[^>]+>/g, '').split('\n').slice(2, 4).join(' ') : `${list.length} coins tried`);
+    if (cap(answer)) coins.push({ id: bot.screen().buttons[0].callback_data.split(':')[1], chain, name: answer.match(/<b>([^<]+)<\/b> on/)[1], now: cap(answer), rang: 0, missed: 0 });
   }
-} catch (error) { failed++; console.log(`FAIL  live: ${error.stack}`); }
+  // Puts every target a hair away, then checks that a coin rang if its price went past it.
+  for (let round = 0; round < ROUNDS; round++) {
+    const from = bot.sent.length;
+    await Promise.all(coins.map((c) => { c.target = c.now * (round % 2 ? 1 - STEP : 1 + STEP); return bot.press(`t:${c.id}:${c.target}`); }));
+    await sleep(WINDOW_MS);
+    const rang = bot.hits(from).map((m) => m.text).join('\n'), list = await bot.say('menu');
+    for (const c of coins) {
+      const block = list.split('\n\n').find((b) => b.includes(`<b>${c.name}</b> on ${c.chain}`)) ?? '', now = cap(block);
+      if (rang.includes(`${c.name} on ${c.chain}`)) c.rang++;
+      else if ((/reaches/.test(block) && now > c.target * (1 + STEP)) || (/falls to/.test(block) && now < c.target * (1 - STEP))) { c.missed++; console.log(`      missed, round ${round}: ${block.replace(/<[^>]+>/g, '').replaceAll('\n', ' | ')} (asked for ${c.target}, was ${c.now})`); } // the direction the bot shows, because the price may have moved past the target first
+      if (now) c.now = now;
+    }
+    await bot.rang();
+  }
+  expect(coins.every((c) => !c.missed), 'no coin passed its target without ringing', coins.map((c) => `${c.name} ${c.rang}`).join(', '));
+  expect(coins.some((c) => c.rang), 'real trades ring the alarm', `${coins.reduce((n, c) => n + c.rang, 0)} rings on ${new Set(coins.filter((c) => c.rang).map((c) => c.chain)).size} chains in ${ROUNDS} rounds`);
+  await bot.say('stop');
+} catch (error) { expect(false, 'finished', error.stack); }
 if (failed) console.log(bot.log().split('\n').filter((l) => /error|fail|refused|busy/i.test(l)).slice(-8).join('\n'));
 await bot.close(); solana.close();
 process.exit(failed ? 1 : 0);

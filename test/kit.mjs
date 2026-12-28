@@ -79,14 +79,18 @@ export async function fakeEvm() {
 
 export async function fakeSolana() {
   const accounts = new Map(), clients = new Set();
-  const chain = { slot: 1000, refuseLive: false, lookups: 0, get live() { return clients.size; }, get watching() { return new Set([...clients].flatMap((c) => [...c.watching.values()])); } };
+  const chain = { slot: 1000, refuseLive: false, busy: 0, lookups: 0, get live() { return clients.size; }, get watching() { return new Set([...clients].flatMap((c) => [...c.watching.values()])); } };
   const value = (address) => { const a = accounts.get(address); return a ? { owner: a.owner, data: [a.data.toString('base64'), 'base64'] } : null; };
   const answer = {
     getMultipleAccounts: ([keys]) => ({ context: { slot: chain.slot }, value: keys.map(value) }),
     getSignaturesForAddress() { chain.lookups++; return [{ signature: 'trade', err: null }]; },
     getTransaction: () => ({ transaction: { message: { accountKeys: [...accounts.keys()] } }, meta: {} }),
   };
-  const server = createServer(async (request, response) => { const { method, params } = JSON.parse(await body(request)); response.end(JSON.stringify({ result: answer[method](params) })); });
+  const server = createServer(async (request, response) => {
+    const { method, params } = JSON.parse(await body(request));
+    if (chain.busy > 0) { chain.busy--; response.writeHead(429, { 'retry-after': '1' }); return response.end('{}'); }
+    response.end(JSON.stringify({ result: answer[method](params) }));
+  });
   server.on('upgrade', (request, socket) => {
     if (chain.refuseLive) return socket.destroy();
     const client = { socket, watching: new Map() };
@@ -166,9 +170,10 @@ export async function runBot(solanaUrl, env = {}) {
     async tap(label, message = bot.screen(), { chat = 42 } = {}) {
       const button = message.buttons.find((b) => b.text.includes(label));
       if (!button) throw new Error(`no button "${label}" on: ${message.text}\nbuttons: ${message.buttons.map((b) => b.text).join(' | ')}`);
-      await update({ callback_query: { id: '1', data: button.callback_data, message: { message_id: message.id, chat: { id: chat } } } });
+      await bot.press(button.callback_data, message.id, chat);
       return message.text;
     },
+    press: (data, id = 1, chat = 42) => update({ callback_query: { id: '1', data, message: { message_id: id, chat: { id: chat } } } }),
     rang: (secret = 'ring') => fetch(`${url}/rang/${secret}`),
     minute: () => fetch(`${url}/__scheduled?cron=*+*+*+*+*`),
     hits: (from = 0) => sent.slice(from).filter(isHit),

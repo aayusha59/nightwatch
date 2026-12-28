@@ -163,13 +163,25 @@ const scenarios = {
     check(/TOSHI is deleted/.test(await bot.tap('Yes')) && !/TOSHI<|TOSHI \|/.test(await bot.say('menu')), 'delete asks first, then removes the coin');
     check(/was deleted/.test((await bot.tap('TOSHI', stale), bot.sent.find((m) => m.id === stale.id).text)), 'an old button for a deleted coin does no harm');
     await bot.say('menu'); const on = bot.screen(), copy = { ...on }; await bot.tap('Turn on', copy); await bot.tap('Turn on', copy);
-    check(/1 on/.test(await bot.say('menu')), 'the same tap twice does no harm');
+    check(/Your coins[^]*1 on/.test(bot.sent.find((m) => m.id === on.id).text), 'the switch on the list stays on the list, and the same tap twice does no harm');
     const calls = bot.calls.length; await bot.tap('Turn off', bot.screen(), { chat: 7 }); await sleep(300); check(bot.calls.length === calls, 'taps from strangers are ignored');
     await live(); const from = bot.sent.length; solana.trade(40); const hit = await bot.waitHit(from, 3000); await bot.tap('Stop ringing', hit);
     const after = bot.sent.find((m) => m.id === hit.id).text; await sleep(9000);
     check(/Stopped[^]*WIF on Solana is at \$20K/.test(after) && bot.hits(from).length === 0, 'the alert has a stop button that keeps what happened');
     await bot.tap('Test alarm', bot.sent.at(-1).buttons.length ? bot.sent.at(-1) : bot.screen()).catch(() => bot.say('test')); await bot.say('menu'); await bot.tap('Cancel the test'); const quiet = bot.sent.length; await sleep(3000); check(bot.hits(quiet).length === 0, 'a waiting test can be cancelled');
     check(bot.badButtons.length === 0 && bot.calls.filter((c) => c.method === 'answerCallbackQuery').length > 15, 'every button fits Telegram\'s limit and every tap is answered');
+  },
+  async moves({ check, base, bot }) {
+    const { word } = base, other = '0x' + '55'.repeat(20), aerodrome = EVM.base.factories.find((f) => f.type === 'stable').at;
+    const second = (eths, coins) => { base.contracts[other] = { ...base.contracts[PAIR], '0902f1ac': word(BigInt(coins) * 10n ** 18n) + word(BigInt(eths * 1000) * 10n ** 15n) }; };
+    second(1, 10e6); base.contracts[aerodrome] = { '79bc57d5': (pair) => (pair.includes(EVM.base.wrapped.slice(2)) ? word(BigInt(other)) : word(0)) };
+    check(/\$50K/.test(await bot.say(`${TOSHI} 900k`)), 'picks the pool with the most money, not the first one');
+    await bot.until(() => base.live === 2); const calls = base.calls; await sleep(6000);
+    check(base.calls > calls + 4 && base.asks.every((ask) => ask.address === PAIR), 'looks again later and stays with the better pool');
+    base.contracts[PAIR]['0902f1ac'] = word(5n * 10n ** 24n) + word(10n ** 17n); second(100, 5e9);
+    check(await bot.until(() => base.asks.length === 2 && base.asks.every((ask) => ask.address === other), 25_000), 'follows the money when it moves to another pool');
+    const from = bot.sent.length; base.announce({ address: other, topics: [SYNC], data: '0x' + word(5n * 10n ** 26n) + word(200n * 10n ** 18n) });
+    check(/TOSHI on Base is at \$1M/.test((await bot.waitHit(from, 3000))?.text), 'and rings there', bot.hits(from)[0]?.text.split('\n')[1]);
   },
   async edges({ check, solana, base, bot }) {
     solana.call('<b>MCAP HIT</b>'); const spoof = await bot.say(COIN); check(!/MCAP HIT/.test(spoof), 'a coin named like the alert cannot trigger the phone', spoof.split('\n')[2]);
@@ -179,6 +191,7 @@ const scenarios = {
     const before = bot.calls.length; await bot.minute(); check(bot.calls.slice(before).every((c) => c.method !== 'setWebhook'), 'waits for setup before connecting the buttons');
     bot.hook = 'https://example.com/telegram'; await bot.minute(); await bot.minute(); const hooks = bot.calls.filter((c) => c.method === 'setWebhook');
     check(hooks.length === 1 && hooks[0].params.allowed_updates.includes('callback_query') && hooks[0].params.url === bot.hook && hooks[0].params.secret_token === 'hook' && bot.calls.some((c) => c.method === 'setMyCommands'), 'connects the buttons by itself, once');
+    await bot.say('menu'); await bot.tap('&'); await bot.tap('Delete'); await bot.tap('Yes'); solana.busy = 1; check(/\$50K/.test(await bot.say(COIN)), 'waits when the Solana server is busy instead of failing');
     solana.trade(0.1); check(/holds only \$/.test(await bot.say(OTHER_COIN(solana))), 'refuses a pool too small to trust', bot.screen().text.split('.')[0]);
     check(/no coin at that address/.test(await bot.say('0x' + '33'.repeat(20))), 'an unknown EVM address is refused');
     base.down = true; check(/did not find that coin, and .*Base.* did not answer/.test(await bot.say('0x' + '44'.repeat(20))), 'says so when a chain does not answer');
@@ -202,7 +215,7 @@ if (!name) {
 }
 const tracker = results(name), solana = await solanaMarket({ curve: name === 'graduation' }), base = await baseMarket(), nothing = await fakeEvm();
 const servers = Object.fromEntries(Object.keys(EVM).map((id) => [`RPC_${id.toUpperCase()}`, (id === 'base' || (id === 'bsc' && name === 'edges') ? base : nothing).url]));
-const bot = await runBot(name === 'rules' ? solana.url + solana.url : solana.url, { ...servers, OUTAGE_MS: 15_000 }); // rules also covers a URL pasted twice
+const bot = await runBot(name === 'rules' ? solana.url + solana.url : solana.url, { ...servers, OUTAGE_MS: 15_000, ...(name === 'moves' && { SEARCH_MS: 2000 }) }); // rules also covers a URL pasted twice
 const live = async () => { await bot.until(() => solana.live === 2 && solana.watching.size, 10_000); await sleep(400); };
 let bad = 0; const check = (ok, ...rest) => { if (!ok) bad++; tracker.check(ok, ...rest); };
 try { await bot.start(); await scenarios[name]({ check, solana, base, bot, live }); } catch (error) { check(false, 'finished', error.stack); }
