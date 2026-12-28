@@ -35,7 +35,7 @@ export function Demo() {
   }[phase]
 
   return (
-    <div ref={card} id="demo" className="grid scroll-mt-28 border bg-black lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div ref={card} id="demo" className="grid scroll-mt-28 border bg-background lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="flex min-w-0 flex-col p-6 lg:p-12">
         <div className="flex items-start justify-between gap-4">
           <p className="pt-2 text-muted-foreground">OWL on Solana</p>

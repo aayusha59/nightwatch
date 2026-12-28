@@ -38,7 +38,7 @@ export function Header() {
       <div
         className={cn(
           "relative z-10 mx-auto flex max-w-[1400px] items-center justify-between gap-4 rounded-2xl border transition-all duration-500",
-          scrolled && !open ? "h-14 max-w-[1200px] border-white/10 bg-black/85 px-4 backdrop-blur-xl lg:px-6" : "h-20 border-transparent px-[clamp(1.5rem,4vw,3rem)]",
+          scrolled && !open ? "h-14 max-w-[1200px] border-white/10 bg-background/85 px-4 backdrop-blur-xl lg:px-6" : "h-20 border-transparent px-[clamp(1.5rem,4vw,3rem)]",
         )}
       >
         <a href="#top" className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)}>
@@ -66,7 +66,7 @@ export function Header() {
         </button>
       </div>
       {open && (
-        <div id="mobile-menu" className="fixed inset-0 flex flex-col justify-between overflow-y-auto bg-black px-6 pb-8 pt-28 lg:hidden">
+        <div id="mobile-menu" className="fixed inset-0 flex flex-col justify-between overflow-y-auto bg-background px-6 pb-8 pt-28 lg:hidden">
           <nav aria-label="Page">
             {SECTIONS.map(({ href, label }) => (
               <a key={href} href={href} onClick={() => setOpen(false)} className="block py-3 text-4xl tracking-[-0.03em]">
