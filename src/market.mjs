@@ -78,6 +78,17 @@ function quotePrice({ program, quote, base }, buffers, decimals) {
   return ((vaultAmount(b) + virtual) / 10 ** quoteDecimals(quote)) / (vaultAmount(a) / 10 ** decimals);
 }
 
+// Waits out a rate limit once instead of failing the search. Solana prices come from one company, so there is no other server to ask.
+const patient = (rpc) => async (method, params) => {
+  try {
+    return await rpc(method, params);
+  } catch (error) {
+    if (!error.retryAfter) throw error;
+    await new Promise((done) => setTimeout(done, error.retryAfter * 1000));
+    return rpc(method, params);
+  }
+};
+
 async function getAccounts(keys, rpc) {
   const chunks = [];
   for (let i = 0; i < keys.length; i += 100) chunks.push(rpc('getMultipleAccounts', [keys.slice(i, i + 100), BASE64]));
@@ -139,7 +150,8 @@ function symbolOf(mint, metadata) {
 
 // Accepts a coin address or a pool address. Null if the address is not on Solana.
 // known: the pool in use, so that a search that misses it cannot settle for a worse one.
-export async function findCoin(address, rpc, known) {
+export async function findCoin(address, call, known) {
+  const rpc = patient(call);
   if (isQuote(address)) throw new Refusal('That is SOL or a dollar coin. Send me the memecoin\'s address.');
   const curveAddress = pda(['bonding-curve', b58decode(address)], PUMP);
   const metadataAddress = (mint) => pda(['metadata', b58decode(METADATA), b58decode(mint)], METADATA);
@@ -149,7 +161,7 @@ export async function findCoin(address, rpc, known) {
   if (!TOKEN_PROGRAMS.includes(account.owner)) {
     const pool = decodePool(address, account);
     if (!pool) throw new Refusal('That is not a coin or a pool I can read. I can read pump.fun, PumpSwap, Raydium and Orca, paired with SOL or a dollar coin.');
-    return findCoin(pool.mint, rpc);
+    return findCoin(pool.mint, call);
   }
   const symbol = symbolOf(account, metadata), live = decodeCurve(curveAddress, curve, address);
   if (live) return { address, symbol, pool: live };

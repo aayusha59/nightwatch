@@ -36,7 +36,8 @@ export class Nodes {
       try {
         const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(TIMEOUT_MS) });
         const answer = await response.json().catch(() => null);
-        if (response.status === 429 || !(answer?.error || 'result' in (answer ?? {}))) throw new Error(response.status === 429 ? `the ${this.name} feed is busy` : `the ${this.name} feed answered ${response.status}`);
+        if (response.status === 429) throw Object.assign(new Error(`the ${this.name} feed is busy`), { retryAfter: Math.min(Number(response.headers.get('retry-after')) || 2, 12) });
+        if (!(answer?.error || 'result' in (answer ?? {}))) throw new Error(`the ${this.name} feed answered ${response.status}`);
         this.worked(url);
         if (answer.error) { failure = new Error(answer.error.message); continue; } // this server cannot answer this question, but it works
         if (answer.result !== null) return answer.result;
