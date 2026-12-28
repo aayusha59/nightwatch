@@ -1,6 +1,6 @@
 import { ACCENT, TEXT, chance, clamp, each, ease, noise, put, stars, type Pointer, type Scene } from "./grid"
 
-const EVERY = 0.5, FALL = 0.75, LIFE = 4.6
+const FALL = 0.75, LIFE = 4.6
 /** Rings look flat because the water is seen from low above it. */
 const FLAT = 0.3
 
@@ -9,6 +9,8 @@ export const pool: Scene = (g) => {
   const w = g.cols * g.cw, h = g.rows * g.ch, shore = h * 0.34
   /** Things lower on the screen are closer, so they look bigger. */
   const scale = (y: number) => 0.5 + 0.85 * ((y - shore) / (h - shore))
+  /** Seconds between trades. A narrow pool gets fewer, so the rings stay apart. */
+  const every = w < 600 ? 1.7 : 0.5
   let touched: { x: number; y: number; at: number }[] = [], last: Pointer = null
 
   return (t, pointer) => {
@@ -20,8 +22,8 @@ export const pool: Scene = (g) => {
 
     const rings = touched.map(({ x, y, at }) => ({ x, y, age: t - at, size: 0.7 })).filter(({ age }) => age < LIFE)
     const falling = []
-    for (let n = Math.max(0, Math.floor((t - FALL - LIFE) / EVERY)); n <= t / EVERY; n++) {
-      const x = w * (0.05 + 0.9 * ((n * 0.618) % 1)), y = shore + (h - shore) * (0.22 + 0.6 * chance(n, 2)), age = t - n * EVERY - FALL
+    for (let n = Math.max(0, Math.floor((t - FALL - LIFE) / every)); n <= t / every; n++) {
+      const x = w * (0.05 + 0.9 * ((n * 0.618) % 1)), y = shore + (h - shore) * (0.22 + 0.6 * chance(n, 2)), age = t - n * every - FALL
       if (age < 0) falling.push({ x, y, n, part: 1 + age / FALL })
       else if (age < LIFE) rings.push({ x, y, age, size: 0.65 + 0.35 * chance(n, 5) })
     }
