@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "setup": "node setup.mjs",
-    "test": "node test/logic.mjs && node test/live.mjs"
+    "test": "node test/logic.mjs && node test/prices.mjs && node test/live.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.177.0"
