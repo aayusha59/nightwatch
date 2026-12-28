@@ -97,7 +97,7 @@ console.log(`4/5 The alarm is online at ${url}`);
 // Telegram can remember for 30 minutes that a brand-new address did not exist, so give it the IP address as well.
 let ip = {};
 for (let i = 0; ; i++) {
-  const hook = await telegram('setWebhook', { url: `${url}/telegram`, secret_token: secrets.HOOK_SECRET, allowed_updates: ['message'], drop_pending_updates: true, ...ip }).catch(() => ({ description: 'no connection' }));
+  const hook = await telegram('setWebhook', { url: `${url}/telegram`, secret_token: secrets.HOOK_SECRET, allowed_updates: ['message', 'callback_query'], drop_pending_updates: true, ...ip }).catch(() => ({ description: 'no connection' }));
   if (hook.ok) break;
   if (i === 60) stop(`Telegram still does not accept the web address (${hook.description}).`);
   if (i === 0) console.log('Waiting for Telegram to find the new web address. This can take a few minutes, so leave this open.');
@@ -128,5 +128,5 @@ for (let working = false; !working;) {
 }
 console.log('5/5 The live Solana feed works.');
 
-await telegram('sendMessage', { chat_id: chatId, text: `You are set up. Paste this address into the "Get Contents of URL" action of your iPhone shortcut:\n\n${url}/rang/${secrets.RANG_SECRET}\n\nThen send me: test`, link_preview_options: { is_disabled: true } });
+await telegram('sendMessage', { chat_id: chatId, text: `You are set up. Paste this address into the "Get Contents of URL" action of your iPhone shortcut:\n\n${url}/rang/${secrets.RANG_SECRET}\n\nThen send me: test\n\nTo add your first coin, send: menu`, link_preview_options: { is_disabled: true } });
 console.log('\nDone. Your bot just sent you the address for your iPhone shortcut.');
