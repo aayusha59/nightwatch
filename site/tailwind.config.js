@@ -2,20 +2,20 @@
 module.exports = {
   content: ["./components/**/*.tsx", "./app/**/*.tsx"],
   theme: {
-    container: { center: true, padding: { DEFAULT: "1.25rem", md: "2rem" }, screens: { "2xl": "1200px" } },
+    container: { center: true, padding: "clamp(1.5rem, 4vw, 3rem)", screens: { "2xl": "1400px" } },
     extend: {
       fontFamily: { sans: ["var(--font-sans)", "sans-serif"] },
       colors: {
         border: "hsl(var(--border))",
-        input: "hsl(var(--border))",
         ring: "hsl(var(--primary))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
-        card: "hsl(var(--card))",
+        soft: "hsl(var(--soft))",
         muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
         primary: { DEFAULT: "hsl(var(--primary))", foreground: "hsl(var(--primary-foreground))" },
-        // Only for the moment the alarm rings.
-        alarm: { DEFAULT: "hsl(var(--alarm))", foreground: "hsl(var(--primary-foreground))" },
+        petal: "hsl(var(--petal))",
+        // Only for the target and the moment the alarm rings.
+        alarm: "hsl(var(--alarm))",
       },
       keyframes: {
         "accordion-down": { from: { height: 0 }, to: { height: "var(--radix-accordion-content-height)" } },

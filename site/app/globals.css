@@ -5,14 +5,15 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --background: 222 44% 5%;
-    --card: 222 36% 8%;
-    --muted: 220 28% 14%;
-    --border: 219 25% 19%;
-    --foreground: 214 40% 97%;
-    --muted-foreground: 216 18% 71%;
-    --primary: 217 91% 64%;
-    --primary-foreground: 222 60% 6%;
+    --background: 0 0% 0%;
+    --muted: 40 4% 11%;
+    --border: 40 4% 17%;
+    --foreground: 48 12% 92%;
+    --muted-foreground: 42 7% 63%;
+    --soft: 42 6% 45%;
+    --primary: 48 12% 92%;
+    --primary-foreground: 0 0% 0%;
+    --petal: 319 64% 79%;
     --alarm: 35 100% 62%;
   }
 
@@ -21,23 +22,17 @@
   }
 
   html {
+    @apply bg-background;
     scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: 5rem;
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
-  }
-
-  h1,
-  h2,
-  h3 {
-    @apply text-balance;
-    font-stretch: 114%;
+    @apply overflow-x-clip bg-background text-foreground font-sans antialiased;
   }
 
   ::selection {
-    @apply bg-primary text-primary-foreground;
+    @apply bg-petal text-black;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -56,12 +51,15 @@
 }
 
 @layer components {
-  /* The squared night-sky grid. It covers the full width and fades out before any edge shows. */
-  .night-grid {
-    @apply pointer-events-none absolute inset-0;
-    background-image: linear-gradient(to right, hsl(var(--border) / 0.75) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--border) / 0.75) 1px, transparent 1px);
-    background-size: 4rem 4rem;
-    background-position: center top;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 20%, transparent 100%);
+  /* The one light section. It swaps the colors, so every part inside keeps working. */
+  .paper {
+    --background: 48 12% 92%;
+    --border: 42 6% 76%;
+    --foreground: 0 0% 4%;
+    --muted-foreground: 40 5% 31%;
+    --soft: 40 4% 45%;
+    --primary: 0 0% 4%;
+    --primary-foreground: 48 12% 92%;
+    @apply bg-background text-foreground;
   }
 }
