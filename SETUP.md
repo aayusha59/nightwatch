@@ -1,6 +1,8 @@
 # Nightwatch setup
 
-You do this once. After that, you control everything by texting your Telegram bot, and your PC can be off.
+Nightwatch rings your iPhone's native alarm, from Apple's Clock app, when a coin hits your market cap.
+
+You do this once. After that, you control everything from your Telegram bot, and your PC can be off.
 
 You need an iPhone on iOS 27, Telegram on that iPhone, and free accounts at Cloudflare and Helius.
 
@@ -13,7 +15,7 @@ You need an iPhone on iOS 27, Telegram on that iPhone, and free accounts at Clou
 ## 2. Put the alarm online
 
 1. Create a free account at cloudflare.com. This runs the alarm while your PC is off.
-2. Create a free account at helius.dev and copy your **mainnet RPC URL**. This supplies the live prices, because Solana's own free feed blocks Cloudflare. Treat the URL like a password too.
+2. Create a free account at helius.dev and copy your **mainnet RPC URL**. This supplies the live Solana prices, because Solana's own free feed blocks Cloudflare. The other chains need no account. Treat the URL like a password too.
 3. On your PC, open a terminal in the project folder and run:
 
    ```powershell
@@ -31,7 +33,7 @@ You need an iPhone on iOS 27, Telegram on that iPhone, and free accounts at Clou
 4. Tap the arrow on the trigger and check that **Enabled** is on.
 5. Tap the **Info** button, then **Privacy**, and turn **Allow Running When Locked** on.
 6. Add these two actions, in this order:
-   1. **Start Timer**, set to 1 second. This is what rings.
+   1. **Start Timer**, set to 1 second. This rings the native alarm in Apple's Clock app.
    2. **Get Contents of URL**, with the `/rang/` address from the bot. This tells the bot your phone rang, so it stops messaging.
 
 ## 4. Make sure it can wake you
@@ -52,15 +54,6 @@ After an iPhone restarts, unlock it once before you go to sleep.
 
 ## Using it
 
-| Send this to the bot | What it does |
-| --- | --- |
-| a coin address | Finds the coin and shows its market cap now |
-| `5m`, `500k` or `$5,000,000` | Turns the alarm on for that market cap, above or below the current one |
-| `5m 8h` | The same, but turns itself off after 8 hours |
-| `8h` | Makes the alarm that is on turn off 8 hours from now |
-| `status` | Shows what it is watching and the latest market cap |
-| `test` | Rings your phone after 20 seconds, then goes back to watching |
-| `test 10` | The same after 10 minutes, to copy a phone that has been idle |
-| `stop` | Turns the alarm off |
+Send `menu` to the bot. Tap **Add coin**, paste the coin's address, and pick a target. The [README](README.md#buttons) explains every button and command.
 
 Always compare the market cap the bot shows with the one you normally look at. If they do not match, do not rely on the alarm for that coin.
